@@ -221,6 +221,10 @@ SOFTWARE.
     .setup-turn-row { display:flex; align-items:center; gap:9px; }
     .setup-turn-row label { font-size:12px; font-weight:750; color:#536359; }
     .setup-turn-row select { flex:1; min-height:38px; padding:7px 8px; border:1px solid #dce3dc; border-radius:9px; background:#fff; }
+    .setup-rule-group + .setup-rule-group { margin-top:10px; padding-top:10px; border-top:1px solid #e5e9e3; }
+    .setup-rule-group h4 { margin:0 0 5px; color:#536359; font-size:12px; }
+    .setup-rule-group .setup-check-row { margin-top:7px; }
+    .setup-rule-note { margin:8px 0 0; color:var(--muted); font-size:10px; line-height:1.6; }
     .setup-modal-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:14px; }
     .setup-hint { margin:8px 0 0; color:var(--muted); font-size:11px; line-height:1.6; }
     .setup-summary { margin:8px 0 0; color:var(--muted); font-size:11px; line-height:1.55; }
@@ -437,6 +441,7 @@ SOFTWARE.
             <button class="action-button" id="undo-button" type="button">↶ 1手戻す</button>
             <button class="action-button" id="reset-button" type="button">↻ 最初から</button>
           </div>
+          <button class="action-button wide" id="entering-king-button" type="button" hidden>入玉宣言（判定）</button>
           <button class="action-button wide" id="help-button" type="button">遊び方・ルールを見る</button>
         </section>
 
@@ -495,10 +500,29 @@ SOFTWARE.
             <h3>持ち駒の枚数</h3>
             <div class="setup-hand-section"><p class="setup-hand-title">先手</p><div class="setup-hand-grid" id="setup-sente-hands"></div></div>
             <div class="setup-hand-section"><p class="setup-hand-title">後手</p><div class="setup-hand-grid" id="setup-gote-hands"></div></div>
-            <p class="setup-hint">＋／−で枚数を変更できます。玉は先手・後手それぞれ盤上に1枚必要です。ほかの駒数は自由です。CPU対戦では通常枚数を超えると警告します。</p>
+            <p class="setup-hint">＋／−で枚数を変更できます。玉は持ち駒にできません。</p>
           </section>
           <section class="setup-tool-card">
             <div class="setup-turn-row"><label for="setup-current-player">最初に指す側</label><select id="setup-current-player"><option value="sente">先手</option><option value="gote">後手</option></select></div>
+          </section>
+          <section class="setup-tool-card">
+            <h3>対局ルールのカスタム</h3>
+            <div class="setup-rule-group">
+              <h4>反則・手の制限</h4>
+              <label class="setup-check-row"><input type="checkbox" id="rule-nifu" checked> 二歩を禁止する</label>
+              <label class="setup-check-row"><input type="checkbox" id="rule-pawn-drop-mate" checked> 打ち歩詰めを禁止する</label>
+              <label class="setup-check-row"><input type="checkbox" id="rule-dead-rank" checked> 行き所のない駒（歩・香・桂の打ち場所）を禁止する</label>
+              <label class="setup-check-row"><input type="checkbox" id="rule-self-check" checked> 王手放置（自玉が取られる状態）を禁止する</label>
+              <label class="setup-check-row"><input type="checkbox" id="rule-forced-promotion" checked> 歩・香・桂の強制成りを有効にする</label>
+            </div>
+            <div class="setup-rule-group">
+              <h4>対局の終了・特殊ルール</h4>
+              <label class="setup-check-row"><input type="checkbox" id="rule-sennichite" checked> 同一局面4回で千日手にする</label>
+              <label class="setup-check-row"><input type="checkbox" id="rule-perpetual-check" checked> 連続王手の千日手は王手側の負けにする</label>
+              <label class="setup-check-row"><input type="checkbox" id="rule-entering-king" checked> 入玉宣言法を有効にする</label>
+            </div>
+            <button class="action-button wide" id="setup-rule-default" type="button">標準ルールに戻す</button>
+            <p class="setup-rule-note">チェックを外すと、その制限を適用しません。王の捕獲・駒の基本的な動き・成れる範囲など、ゲームの土台となる処理は変更できません。CPUは通常の将棋ルールで指すため、上の5つの制限を緩めた設定ではCPU対戦を開始できません。</p>
           </section>
         </div>
       </div>
@@ -525,7 +549,7 @@ SOFTWARE.
       <h2 id="info-title">遊び方・ルール</h2>
       <p id="info-text">
         通信対局では部屋を作成して合言葉を相手に伝えます。ローカル対局は同じ端末を交代で使う2人対局です。先手が下側、後手が上側です。駒を選ぶと動ける場所が表示されます。相手の駒を取ると自分の持ち駒になり、自分の番に盤上へ打てます。<br><br>
-        自分の玉が王手になる手は指せません。二歩、行き場のない駒打ち、打ち歩詰めも禁止です。成れる場所では「成る／成らない」を選べます。歩・香は最奥段、桂は奥から2段目までで成りが必須です。
+        標準ルールでは、自玉を王手にさらす手・二歩・打ち歩詰め・行き所のない駒を禁止し、歩・香・桂には強制成りがあります。これらは初期局面の「対局ルールのカスタム」で個別に変更できます。千日手は同一局面4回で判定し、連続王手を続けた側は負けになります。入玉宣言は条件を満たすと「入玉宣言（判定）」ボタンから行えます。
       </p>
       <div class="modal-actions single"><button class="action-button primary" id="info-close" type="button">閉じる</button></div>
     </div>
@@ -571,7 +595,8 @@ SOFTWARE.
       isCreator: false,
       pendingInitialState: null,
       initialSetupPublishing: false,
-      initialSetupSent: false
+      initialSetupSent: false,
+      appliedRoomState: false
     };
 
     // ---------- 1. 設定 ----------
@@ -586,6 +611,33 @@ SOFTWARE.
     const PLAYERS = { SENTE: 'sente', GOTE: 'gote' };
     const otherPlayer = player => player === PLAYERS.SENTE ? PLAYERS.GOTE : PLAYERS.SENTE;
     const playerName = player => player === PLAYERS.SENTE ? '先手' : '後手';
+    const DEFAULT_RULES = Object.freeze({
+      nifu: true,
+      pawnDropMate: true,
+      deadRank: true,
+      preventSelfCheck: true,
+      forcedPromotion: true,
+      sennichite: true,
+      perpetualCheckLoss: true,
+      enteringKingDeclaration: true
+    });
+    const RULE_INPUTS = [
+      ['nifu', 'rule-nifu'],
+      ['pawnDropMate', 'rule-pawn-drop-mate'],
+      ['deadRank', 'rule-dead-rank'],
+      ['preventSelfCheck', 'rule-self-check'],
+      ['forcedPromotion', 'rule-forced-promotion'],
+      ['sennichite', 'rule-sennichite'],
+      ['perpetualCheckLoss', 'rule-perpetual-check'],
+      ['enteringKingDeclaration', 'rule-entering-king']
+    ];
+    function normalizeRules(rules) {
+      const normalized = {};
+      for (const [key, defaultValue] of Object.entries(DEFAULT_RULES)) {
+        normalized[key] = typeof rules?.[key] === 'boolean' ? rules[key] : defaultValue;
+      }
+      return normalized;
+    }
 
     // ---------- 2. 初期局面・状態管理 ----------
     function makePiece(type, owner, promoted = false) { return { type, owner, promoted }; }
@@ -616,8 +668,12 @@ SOFTWARE.
         moveNumber: 0,
         gameOver: false,
         result: '',
+        resultCode: '',
+        winner: null,
         lastMove: null,
-        setupRevision: 0
+        setupRevision: 0,
+        rules: normalizeRules(DEFAULT_RULES),
+        positionHistory: []
       };
     }
 
@@ -650,8 +706,12 @@ SOFTWARE.
         moveNumber: source.moveNumber,
         gameOver: source.gameOver,
         result: source.result,
+        resultCode: source.resultCode || '',
+        winner: source.winner || null,
         lastMove: source.lastMove ? JSON.parse(JSON.stringify(source.lastMove)) : null,
-        setupRevision: Number(source.setupRevision || 0)
+        setupRevision: Number(source.setupRevision || 0),
+        rules: normalizeRules(source.rules),
+        positionHistory: Array.isArray(source.positionHistory) ? source.positionHistory.map(entry => ({ ...entry })) : []
       };
     }
 
@@ -668,6 +728,8 @@ SOFTWARE.
       next.hands = { sente: { ...(position.hands?.sente || {}) }, gote: { ...(position.hands?.gote || {}) } };
       next.currentPlayer = position.currentPlayer === PLAYERS.GOTE ? PLAYERS.GOTE : PLAYERS.SENTE;
       next.setupRevision = Number(position.setupRevision || 0);
+      next.rules = normalizeRules(position.rules);
+      next.positionHistory = [{ key: createSfen(next), mover: null, gaveCheck: false }];
       return next;
     }
 
@@ -699,54 +761,92 @@ SOFTWARE.
       return `${ranks} ${position.currentPlayer === PLAYERS.GOTE ? 'w' : 'b'} ${handText || '-'} 1`;
     }
 
-    function validateSetupPosition(position) {
-      const validTypes = new Set(['K', 'R', 'B', 'G', 'S', 'N', 'L', 'P']);
-      const kings = { sente: 0, gote: 0 };
-      for (let row = 0; row < 9; row++) {
-        for (let col = 0; col < 9; col++) {
-          const piece = position.board[row][col];
-          if (!piece) continue;
-          if (!validTypes.has(piece.type) || ![PLAYERS.SENTE, PLAYERS.GOTE].includes(piece.owner)) {
-            return '盤上に読み取れない駒があります。';
-          }
-          if (piece.promoted && ['K', 'G'].includes(piece.type)) return '玉と金は成駒にできません。';
-          if (piece.type === 'K') kings[piece.owner]++;
-        }
+    function recordCurrentPosition(mover, gaveCheck) {
+      if (!Array.isArray(state.positionHistory)) state.positionHistory = [];
+      state.positionHistory.push({ key: createSfen(state), mover: mover || null, gaveCheck: !!gaveCheck });
+      // 通常は数十〜数百手で決着するため、異常に長い棋譜による肥大化を防ぐ。
+      if (state.positionHistory.length > 600) state.positionHistory = state.positionHistory.slice(-600);
+    }
+
+    function adjudicateSennichite() {
+      if (state.rules?.sennichite === false || !Array.isArray(state.positionHistory)) return false;
+      const currentKey = createSfen(state);
+      const matches = [];
+      for (let i = 0; i < state.positionHistory.length; i++) {
+        if (state.positionHistory[i]?.key === currentKey) matches.push(i);
+      }
+      if (matches.length < 4) return false;
+      const cycleStart = matches[matches.length - 4];
+      const cycleEnd = matches[matches.length - 1];
+      const cycleMoves = state.positionHistory.slice(cycleStart + 1, cycleEnd + 1);
+      const perpetualCheckers = [PLAYERS.SENTE, PLAYERS.GOTE].filter(player => {
+        const playerMoves = cycleMoves.filter(entry => entry.mover === player);
+        return playerMoves.length > 0 && playerMoves.every(entry => entry.gaveCheck);
+      });
+      if (state.rules?.perpetualCheckLoss !== false && perpetualCheckers.length === 1) {
+        const loser = perpetualCheckers[0];
+        const winner = otherPlayer(loser);
+        state.gameOver = true;
+        state.resultCode = 'perpetual_check';
+        state.winner = winner;
+        state.result = `${playerName(winner)}の勝ちです。${playerName(loser)}の連続王手による千日手です。`;
+      } else {
+        state.gameOver = true;
+        state.resultCode = 'draw';
+        state.winner = null;
+        state.result = '千日手が成立しました。引き分けです。';
+      }
+      return true;
+    }
+
+    function getSetupPieceTotals(position) {
+      const totals = { K: 0, R: 0, B: 0, G: 0, S: 0, N: 0, L: 0, P: 0 };
+      for (let row = 0; row < 9; row++) for (let col = 0; col < 9; col++) {
+        const piece = position.board[row][col];
+        if (piece && Object.prototype.hasOwnProperty.call(totals, piece.type)) totals[piece.type]++;
       }
       for (const owner of [PLAYERS.SENTE, PLAYERS.GOTE]) {
-        if (Number(position.hands?.[owner]?.K || 0) !== 0) return '玉は持ち駒にできません。';
+        for (const type of CONFIG.handOrder) totals[type] += Math.max(0, Number(position.hands?.[owner]?.[type] || 0));
+      }
+      return totals;
+    }
+
+    function validateSetupPosition(position) {
+      if (!position || !Array.isArray(position.board) || position.board.length !== 9 || position.board.some(row => !Array.isArray(row) || row.length !== 9)) {
+        return '盤面データが正しくありません。';
+      }
+      const kings = { sente: 0, gote: 0 };
+      for (let row = 0; row < 9; row++) for (let col = 0; col < 9; col++) {
+        const piece = position.board[row][col];
+        if (!piece) continue;
+        if (!Object.prototype.hasOwnProperty.call(CONFIG.names, piece.type) || ![PLAYERS.SENTE, PLAYERS.GOTE].includes(piece.owner)) {
+          return '盤上に読み取れない駒があります。';
+        }
+        if (piece.promoted && ['K', 'G'].includes(piece.type)) return '玉と金は成駒にできません。';
+        if (piece.type === 'K') kings[piece.owner]++;
+      }
+      for (const owner of [PLAYERS.SENTE, PLAYERS.GOTE]) {
         for (const type of CONFIG.handOrder) {
           const count = Number(position.hands?.[owner]?.[type] || 0);
-          if (!Number.isSafeInteger(count) || count < 0) return '持ち駒の枚数は0以上の整数で入力してください。';
+          if (!Number.isInteger(count) || count < 0) return '持ち駒の枚数が正しくありません。';
         }
       }
       if (kings.sente !== 1 || kings.gote !== 1) return '先手・後手の玉を、それぞれ盤上に1枚ずつ置いてください。';
       return '';
     }
 
-    // やねうら王miniへ渡す局面が通常の駒数を超える場合は、開始前に警告する。
-    // エンジンがそのSFENを処理できるかは局面・ビルドに依存するため、続行可否はユーザーが選べる。
-    function getCpuCompatibilityWarning(position) {
-      const totals = { K: 0, R: 0, B: 0, G: 0, S: 0, N: 0, L: 0, P: 0 };
-      const standardMaximum = { K: 2, R: 2, B: 2, G: 4, S: 4, N: 4, L: 4, P: 18 };
-      for (let row = 0; row < 9; row++) {
-        for (let col = 0; col < 9; col++) {
-          const piece = position.board[row][col];
-          if (piece && Object.prototype.hasOwnProperty.call(totals, piece.type)) totals[piece.type]++;
-        }
-      }
-      for (const owner of [PLAYERS.SENTE, PLAYERS.GOTE]) {
-        for (const type of CONFIG.handOrder) {
-          totals[type] += Number(position.hands?.[owner]?.[type] || 0);
-        }
-      }
-      const excess = Object.entries(standardMaximum)
-        .filter(([type, maximum]) => totals[type] > maximum)
-        .map(([type, maximum]) => `${CONFIG.names[type]}：${totals[type]}枚（通常は${maximum}枚）`);
-      if (!excess.length) return '';
-      return 'この初期局面は通常の将棋セットより駒数が多くなっています。\n' +
-        excess.join('\n') +
-        '\n通信・ローカル対局では使用できますが、やねうら王miniが局面を読み込めず、CPU対戦を開始できない場合があります。';
+    function getCpuSetupPieceWarning(position) {
+      const expected = { K: 2, R: 2, B: 2, G: 4, S: 4, N: 4, L: 4, P: 18 };
+      const totals = getSetupPieceTotals(position);
+      const differences = Object.keys(expected).filter(type => totals[type] !== expected[type]);
+      const standardBoard = JSON.stringify(position.board) === JSON.stringify(createInitialBoard()) &&
+        Object.keys(position.hands?.sente || {}).length === 0 && Object.keys(position.hands?.gote || {}).length === 0 &&
+        position.currentPlayer === PLAYERS.SENTE;
+      if (!differences.length && standardBoard) return '';
+      const details = differences.length
+        ? differences.map(type => `${CONFIG.names[type]}：${totals[type]}枚（通常${expected[type]}枚）`).join('\n')
+        : '駒の配置・持ち駒・最初の手番が通常配置と異なります。';
+      return `この初期局面は通常の将棋と異なります。\n${details}\n\nCPUエンジンが局面を正しく扱えない場合があります。それでもCPU対戦を開始しますか？`;
     }
 
     function renderSetupBoard() {
@@ -797,6 +897,22 @@ SOFTWARE.
       }
     }
 
+    function renderSetupRules() {
+      if (!setupDraft) return;
+      const rules = normalizeRules(setupDraft.rules);
+      for (const [key, id] of RULE_INPUTS) $(id).checked = rules[key];
+    }
+
+    function readSetupRules() {
+      const rules = {};
+      for (const [key, id] of RULE_INPUTS) rules[key] = $(id).checked;
+      setupDraft.rules = normalizeRules(rules);
+    }
+
+    function isRulesDefault(rules) {
+      return Object.keys(DEFAULT_RULES).every(key => normalizeRules(rules)[key] === DEFAULT_RULES[key]);
+    }
+
     function openSetupEditor() {
       if (cpuState.active || onlineState.active) return;
       setupDraft = createStateFromSetup(setupPosition);
@@ -810,11 +926,14 @@ SOFTWARE.
       $('setup-current-player').value = setupDraft.currentPlayer;
       renderSetupBoard();
       renderSetupHands();
+      renderSetupRules();
       openModal('setup-modal');
     }
 
     function applySetupPreset(kind) {
       if (!setupDraft) return;
+      readSetupRules();
+      const retainedRules = normalizeRules(setupDraft.rules);
       if (kind === 'normal') {
         setupDraft = createInitialState();
       } else if (kind === 'empty') {
@@ -822,39 +941,47 @@ SOFTWARE.
         setupDraft.board = Array.from({ length: 9 }, () => Array(9).fill(null));
         setupDraft.hands = { sente: {}, gote: {} };
       }
+      setupDraft.rules = retainedRules;
       $('setup-current-player').value = setupDraft.currentPlayer;
       renderSetupBoard();
       renderSetupHands();
+      renderSetupRules();
     }
 
     function applySetupToGame() {
       if (!setupDraft) return;
       setupDraft.currentPlayer = $('setup-current-player').value;
+      readSetupRules();
       const problem = validateSetupPosition(setupDraft);
       if (problem) { window.alert(problem); return; }
       setupPosition = createStateFromSetup(setupDraft);
       setupIsCustom = $('setup-current-player').value !== PLAYERS.SENTE ||
         JSON.stringify(setupPosition.board) !== JSON.stringify(createInitialBoard()) ||
-        Object.keys(setupPosition.hands.sente).length > 0 || Object.keys(setupPosition.hands.gote).length > 0;
+        Object.keys(setupPosition.hands.sente).length > 0 || Object.keys(setupPosition.hands.gote).length > 0 ||
+        !isRulesDefault(setupPosition.rules);
       setupPosition.setupRevision = setupIsCustom ? 1 : 0;
       state = createStateFromSetup(setupPosition);
       undoStack = [];
       selection = null; legalTargets = []; pendingMove = null;
       closeModal('setup-modal');
       $('setup-summary').textContent = setupIsCustom
-        ? 'カスタム初期局面を設定済みです。CPU対戦・通信対局の開始時に使われます。'
-        : '通常の初期配置を使用します。';
+        ? `カスタム設定を使用します（変更ルール：${Object.values(setupPosition.rules).filter(value => !value).length}項目）。CPU対戦・通信対局・ローカル対局に反映されます。`
+        : '通常の初期配置・標準ルールを使用します。';
       render();
     }
 
     function useNormalSetup() {
       if (cpuState.active || onlineState.active) return;
+      const retainedRules = normalizeRules(setupPosition.rules);
       setupPosition = createInitialState();
-      setupIsCustom = false;
+      setupPosition.rules = retainedRules;
+      setupIsCustom = !isRulesDefault(retainedRules);
       state = createStateFromSetup(setupPosition);
       undoStack = [];
       selection = null; legalTargets = []; pendingMove = null;
-      $('setup-summary').textContent = '通常の初期配置を使用します。';
+      $('setup-summary').textContent = setupIsCustom
+        ? '通常の駒配置＋カスタムルールを使用します。'
+        : '通常の初期配置・標準ルールを使用します。';
       render();
     }
 
@@ -866,6 +993,7 @@ SOFTWARE.
     const lastTwoRanks = (owner, row) => owner === PLAYERS.SENTE ? row <= 1 : row >= 7;
     const canPromote = (piece, fromRow, toRow) => !!piece && !piece.promoted && !['K','G'].includes(piece.type) && (zoneContains(piece.owner, fromRow) || zoneContains(piece.owner, toRow));
     const mustPromote = (piece, toRow) => {
+      if (state.rules?.forcedPromotion === false) return false;
       if (!piece || piece.promoted) return false;
       if (piece.type === 'P' || piece.type === 'L') return lastRank(piece.owner, toRow);
       if (piece.type === 'N') return lastTwoRanks(piece.owner, toRow);
@@ -962,7 +1090,7 @@ SOFTWARE.
       if (mustPromote(piece, to.row) && !promote) return false;
       if (promote && !canPromote(piece, from.row, to.row)) return false;
       const moved = applyBoardMove(board, from, to, promote).board;
-      return !isInCheck(moved, player);
+      return state.rules?.preventSelfCheck === false || !isInCheck(moved, player);
     }
 
     function hasUnpromotedPawnOnFile(board, owner, col) {
@@ -978,14 +1106,14 @@ SOFTWARE.
       const squares = [];
       for (let row = 0; row < 9; row++) for (let col = 0; col < 9; col++) {
         if (board[row][col]) continue;
-        if ((type === 'P' || type === 'L') && lastRank(player, row)) continue;
-        if (type === 'N' && lastTwoRanks(player, row)) continue;
-        if (type === 'P' && hasUnpromotedPawnOnFile(board, player, col)) continue;
+        if (state.rules?.deadRank !== false && (type === 'P' || type === 'L') && lastRank(player, row)) continue;
+        if (state.rules?.deadRank !== false && type === 'N' && lastTwoRanks(player, row)) continue;
+        if (state.rules?.nifu !== false && type === 'P' && hasUnpromotedPawnOnFile(board, player, col)) continue;
         const next = board.map(line => line.map(piece => piece ? { ...piece } : null));
         next[row][col] = makePiece(type, player);
-        if (isInCheck(next, player)) continue;
+        if (state.rules?.preventSelfCheck !== false && isInCheck(next, player)) continue;
         // 打ち歩詰め：歩を打って相手が詰む場合、その歩打ちは禁止。
-        if (type === 'P' && enforcePawnDropMate && isInCheck(next, otherPlayer(player))) {
+        if (type === 'P' && state.rules?.pawnDropMate !== false && enforcePawnDropMate && isInCheck(next, otherPlayer(player))) {
           // 仮想局面でも、打った側の持ち歩を1枚減らして判定する。
           const oldCount = state.hands[player][type] || 0;
           state.hands[player][type] = oldCount - 1;
@@ -1209,6 +1337,8 @@ self.onmessage = async function (event) {
     function applyCpuBestMove(usiMove) {
       if (!usiMove || ['none', 'resign', 'win', '0000'].includes(usiMove)) {
         state.gameOver = true;
+        state.resultCode = 'win';
+        state.winner = cpuState.humanSide;
         state.result = `${playerName(cpuState.humanSide)}の勝ち！ CPUが投了しました。`;
         render();
         return;
@@ -1284,8 +1414,14 @@ self.onmessage = async function (event) {
         window.alert('通信対局中はCPU対戦を始められません。先に通信を終了してください。');
         return;
       }
-      const cpuWarning = getCpuCompatibilityWarning(setupPosition);
-      if (cpuWarning && !window.confirm(cpuWarning + '\n\nそれでもCPU対戦を開始しますか？')) return;
+      const cpuUnsupportedRules = ['nifu', 'pawnDropMate', 'deadRank', 'preventSelfCheck', 'forcedPromotion']
+        .filter(key => setupPosition.rules?.[key] === false);
+      if (cpuUnsupportedRules.length) {
+        window.alert('現在のやねうら王miniは通常の将棋ルールで指すため、CPU対戦では次のルールを無効にできません。\n二歩・打ち歩詰め・行き所のない駒・王手放置・強制成りをすべて有効にしてから開始してください。');
+        return;
+      }
+      const cpuPieceWarning = getCpuSetupPieceWarning(setupPosition);
+      if (cpuPieceWarning && !window.confirm(cpuPieceWarning)) return;
       if (!skipConfirm && state.moveLog.length && !state.gameOver &&
           !window.confirm('現在の対局を終了してCPU対戦を始めますか？')) return;
       if (cpuState.timer) window.clearTimeout(cpuState.timer);
@@ -1391,16 +1527,69 @@ self.onmessage = async function (event) {
       state.currentPlayer = otherPlayer(movingPlayer);
       selection = null; legalTargets = []; pendingMove = null;
       const checked = isInCheck(state.board, state.currentPlayer);
+      state.resultCode = '';
+      state.winner = null;
+      recordCurrentPosition(movingPlayer, checked);
       const hasMove = hasAnyLegalMove(state.board, state.currentPlayer, true);
       if (!hasMove) {
         state.gameOver = true;
+        state.resultCode = 'win';
+        state.winner = movingPlayer;
         state.result = checked
           ? `${playerName(movingPlayer)}の勝ち！ 詰みです。`
           : `${playerName(movingPlayer)}の勝ち！ 相手に指せる手がありません。`;
+      } else {
+        adjudicateSennichite();
       }
       render();
       if (onlineState.active && !onlineState.applyingRemote) void publishOnlineState(movingPlayer);
       else if (cpuState.active && !state.gameOver) scheduleCpuTurn();
+    }
+
+    function getEnteringKingStatus(player) {
+      const king = findKing(state.board, player);
+      if (!king || !zoneContains(player, king.row)) return { eligible: false, reason: '玉が敵陣三段目以内に入っていません。' };
+      if (isInCheck(state.board, player)) return { eligible: false, reason: '自玉が王手されているため宣言できません。' };
+      let campPieces = 0;
+      let points = 0;
+      const piecePoints = { R: 5, B: 5, G: 1, S: 1, N: 1, L: 1, P: 1 };
+      for (let row = 0; row < 9; row++) for (let col = 0; col < 9; col++) {
+        const piece = state.board[row][col];
+        if (!piece || piece.owner !== player || piece.type === 'K' || !zoneContains(player, row)) continue;
+        campPieces++;
+        points += piecePoints[piece.type] || 0;
+      }
+      for (const type of CONFIG.handOrder) points += (state.hands[player]?.[type] || 0) * (piecePoints[type] || 0);
+      const threshold = player === PLAYERS.SENTE ? 28 : 27;
+      if (campPieces < 10) return { eligible: false, reason: `敵陣にある玉以外の駒が${campPieces}枚です（10枚以上必要）。` };
+      if (points < threshold) return { eligible: false, reason: `点数が${points}点です（${threshold}点以上必要）。` };
+      return { eligible: true, points, campPieces, threshold };
+    }
+
+    function declareEnteringKing() {
+      if (!state.rules?.enteringKingDeclaration || state.gameOver || !canPlayerAct(state.currentPlayer)) return;
+      const player = state.currentPlayer;
+      const status = getEnteringKingStatus(player);
+      if (!status.eligible) {
+        window.alert(`入玉宣言は成立しません。
+${status.reason}`);
+        return;
+      }
+      if (!window.confirm(`${playerName(player)}の入玉宣言を行いますか？
+敵陣の駒：${status.campPieces}枚
+点数：${status.points}点（必要：${status.threshold}点）
+宣言が成立すると対局終了です。`)) return;
+      saveForUndo();
+      state.gameOver = true;
+      state.resultCode = 'win';
+      state.winner = player;
+      state.result = `${playerName(player)}の入玉宣言が成立しました。${playerName(player)}の勝ちです。`;
+      state.moveLog.push(`${player === PLAYERS.SENTE ? '▲' : '△'}入玉宣言`);
+      state.moveNumber++;
+      state.currentPlayer = otherPlayer(player);
+      selection = null; legalTargets = []; pendingMove = null;
+      render();
+      if (onlineState.active && !onlineState.applyingRemote) void publishOnlineState(player);
     }
 
     function undoMove() {
@@ -1520,6 +1709,9 @@ self.onmessage = async function (event) {
       $('stop-cpu-button').disabled = onlineState.active || !cpuState.active;
       $('open-setup-button').disabled = onlineState.active || cpuState.active;
       $('normal-setup-button').disabled = onlineState.active || cpuState.active;
+      const enteringButton = $('entering-king-button');
+      enteringButton.hidden = state.rules?.enteringKingDeclaration === false;
+      enteringButton.disabled = !state.rules?.enteringKingDeclaration || state.gameOver || !canPlayerAct(state.currentPlayer) || !getEnteringKingStatus(state.currentPlayer).eligible;
     }
 
     function renderMoves() {
@@ -1539,8 +1731,14 @@ self.onmessage = async function (event) {
     function renderVictory() {
       const overlay = $('victory-overlay');
       if (state.gameOver) {
-        const winner = state.result.includes('先手') ? '先手' : '後手';
-        $('victory-title').textContent = `${winner}が勝ちました！`;
+        if (state.resultCode === 'draw') {
+          $('victory-title').textContent = '引き分けです';
+        } else {
+          const winnerMatch = state.result.match(/(先手|後手)の勝ち/);
+          const winner = state.winner || (winnerMatch ? (winnerMatch[1] === '先手' ? PLAYERS.SENTE : PLAYERS.GOTE)
+            : (state.result.includes('先手') ? PLAYERS.SENTE : PLAYERS.GOTE));
+          $('victory-title').textContent = `${playerName(winner)}が勝ちました！`;
+        }
         $('victory-message').textContent = state.result;
         overlay.classList.add('show');
       } else {
@@ -1645,6 +1843,7 @@ self.onmessage = async function (event) {
       onlineState.pendingInitialState = options.initialState ? cloneState(options.initialState) : null;
       onlineState.initialSetupPublishing = false;
       onlineState.initialSetupSent = false;
+      onlineState.appliedRoomState = false;
       if (onlineState.pendingInitialState) onlineState.pendingInitialState.setupRevision = 1;
       resetBoardForOnlineRoom(onlineState.pendingInitialState);
       refreshOnlinePanel();
@@ -1692,6 +1891,7 @@ self.onmessage = async function (event) {
         onlineState.pendingInitialState = null;
         onlineState.initialSetupPublishing = false;
         onlineState.initialSetupSent = false;
+        onlineState.appliedRoomState = false;
         if (client && expiredChannel) void client.removeChannel(expiredChannel);
         resetBoardForOnlineRoom();
         setOnlineMessage('この待機部屋は作成から5分が経過したため、期限切れになりました。\n同じ合言葉で新しい部屋を作成できます。', 'error');
@@ -1703,7 +1903,8 @@ self.onmessage = async function (event) {
       if (incoming && Array.isArray(incoming.board) && incoming.board.length === 9) {
         const incomingMoveNumber = Number(incoming.moveNumber || 0);
         const incomingSetupRevision = Number(incoming.setupRevision || 0);
-        if (incomingMoveNumber > Number(state.moveNumber || 0) || incomingSetupRevision > Number(state.setupRevision || 0)) {
+        if (!onlineState.appliedRoomState || incomingMoveNumber > Number(state.moveNumber || 0) || incomingSetupRevision > Number(state.setupRevision || 0)) {
+          onlineState.appliedRoomState = true;
           onlineState.applyingRemote = true;
           state = {
             board: incoming.board,
@@ -1714,8 +1915,12 @@ self.onmessage = async function (event) {
             moveNumber: incomingMoveNumber,
             gameOver: !!incoming.gameOver,
             result: incoming.result || '',
+            resultCode: incoming.resultCode || '',
+            winner: incoming.winner || null,
             lastMove: incoming.lastMove || null,
-            setupRevision: incomingSetupRevision
+            setupRevision: incomingSetupRevision,
+            rules: normalizeRules(incoming.rules),
+            positionHistory: Array.isArray(incoming.positionHistory) ? incoming.positionHistory : []
           };
           undoStack = [];
           selection = null;
@@ -1743,7 +1948,8 @@ self.onmessage = async function (event) {
       initial.setupRevision = 1;
       const payload = {
         board: initial.board, hands: initial.hands, currentPlayer: initial.currentPlayer,
-        moveLog: [], usiMoves: [], moveNumber: 0, gameOver: false, result: '', lastMove: null, setupRevision: 1
+        moveLog: [], usiMoves: [], moveNumber: 0, gameOver: false, result: '', resultCode: '', winner: null, lastMove: null, setupRevision: 1,
+        rules: normalizeRules(initial.rules), positionHistory: initial.positionHistory || [{ key: createSfen(initial), mover: null, gaveCheck: false }]
       };
       try {
         const client = getSupabaseClient();
@@ -1779,8 +1985,12 @@ self.onmessage = async function (event) {
         moveNumber: state.moveNumber,
         gameOver: state.gameOver,
         result: state.result,
+        resultCode: state.resultCode || '',
+        winner: state.winner || null,
         lastMove: state.lastMove,
-        setupRevision: Number(state.setupRevision || 0)
+        setupRevision: Number(state.setupRevision || 0),
+        rules: normalizeRules(state.rules),
+        positionHistory: state.positionHistory || []
       };
       try {
         const client = getSupabaseClient();
@@ -1789,7 +1999,7 @@ self.onmessage = async function (event) {
           p_game_state: payload,
           p_next_turn: state.currentPlayer,
           p_status: state.gameOver ? 'finished' : 'playing',
-          p_winner: state.gameOver ? movingPlayer : null
+          p_winner: !state.gameOver || state.resultCode === 'draw' ? null : (state.winner || movingPlayer)
         });
         if (error) throw error;
         undoStack = [];
@@ -1885,6 +2095,7 @@ self.onmessage = async function (event) {
       onlineState.pendingInitialState = null;
       onlineState.initialSetupPublishing = false;
       onlineState.initialSetupSent = false;
+      onlineState.appliedRoomState = false;
       resetBoardForOnlineRoom();
       setOnlineMessage('通信を終了しました。部屋のデータはサーバーに残っています。');
       refreshOnlinePanel();
@@ -1946,6 +2157,12 @@ self.onmessage = async function (event) {
     $('setup-cancel-button').addEventListener('click', () => closeModal('setup-modal'));
     $('setup-apply-button').addEventListener('click', applySetupToGame);
     $('setup-preset-normal').addEventListener('click', () => applySetupPreset('normal'));
+    $('setup-rule-default').addEventListener('click', () => {
+      if (!setupDraft) return;
+      setupDraft.rules = normalizeRules(DEFAULT_RULES);
+      renderSetupRules();
+    });
+    $('entering-king-button').addEventListener('click', declareEnteringKing);
     $('setup-preset-empty').addEventListener('click', () => applySetupPreset('empty'));
     $('setup-erase-toggle').addEventListener('click', () => {
       setupEraseMode = !setupEraseMode;
