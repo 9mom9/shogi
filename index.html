@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#17231d">
-  <meta name="description" content="スマホ・パソコンで遊べる、シンプルな将棋ゲーム。">
+  <meta name="description" content="スマホ・パソコンで遊べる、ローカル対局と通信対局対応の将棋ゲーム。">
   <title>将棋ひろば</title>
   <style>
     /* =========================================================
@@ -191,6 +191,27 @@
     .victory-restart { color: #233b2c; background: #f4d58c; }
     .victory-close { color: #fff; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.32) !important; }
 
+
+
+    /* ---------- 通信対局パネル ---------- */
+    .online-panel { border: 1px solid rgba(36,75,58,.18); }
+    .online-status {
+      margin: 0 0 11px; padding: 10px 11px; border-radius: 10px;
+      background: #f2f6f1; color: #3d5546; font-size: 12px; line-height: 1.65;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .online-label { display: block; margin: 9px 0 5px; color: #536359; font-size: 12px; font-weight: 750; }
+    .online-input, .online-select {
+      width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #dce3dc;
+      border-radius: 10px; color: var(--ink); background: #fff; font: inherit; font-size: 14px;
+    }
+    .online-note { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .online-room-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 11px; }
+    .online-extra-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .online-extra-actions .action-button { flex: 1; }
+    .online-status.error { color: #8b2f27; background: #fff0ed; }
+    .online-status.good { color: #24533a; background: #edf6ee; }
+
     @media (max-width: 820px) {
       .game-layout { grid-template-columns: minmax(0, 1fr); gap: 15px; max-width: 680px; margin: 0 auto; }
       .side-column { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -228,7 +249,7 @@
         <div class="brand-mark" aria-hidden="true">将</div>
         <div><h1>将棋ひろば</h1><p>ひとつの画面で、気軽に本格対局。</p></div>
       </div>
-      <div class="version">バージョン <span id="version-label">1.0.0</span></div>
+      <div class="version">バージョン <span id="version-label">2.0.0</span></div>
     </div>
   </header>
 
@@ -260,6 +281,27 @@
       </section>
 
       <aside class="side-column">
+        <section class="side-panel panel online-panel">
+          <h3>通信対局</h3>
+          <p class="online-status" id="online-status" aria-live="polite">まだ通信対局に接続していません。部屋を作るか、合言葉で参加してください。</p>
+          <label class="online-label" for="room-code-input">合言葉</label>
+          <input class="online-input" id="room-code-input" type="text" maxlength="32" minlength="4" autocomplete="off" placeholder="4〜32文字で入力">
+          <label class="online-label" for="host-side-select">部屋を作るときのあなたの側</label>
+          <select class="online-select" id="host-side-select">
+            <option value="sente">先手（下側）</option>
+            <option value="gote">後手（上側）</option>
+          </select>
+          <div class="online-room-actions">
+            <button class="action-button primary" id="create-room-button" type="button">部屋を作る</button>
+            <button class="action-button" id="join-room-button" type="button">参加する</button>
+          </div>
+          <div class="online-extra-actions">
+            <button class="action-button" id="copy-room-code-button" type="button" hidden>合言葉をコピー</button>
+            <button class="action-button" id="disconnect-room-button" type="button" hidden>通信を終了</button>
+          </div>
+          <p class="online-note">部屋主が先手・後手を選び、相手は同じ合言葉を入力します。匿名接続なのでメール登録は不要です。</p>
+        </section>
+
         <section class="side-panel panel">
           <h3>対局メニュー</h3>
           <div class="button-row">
@@ -285,7 +327,7 @@
         </section>
       </aside>
     </div>
-    <p class="footer-note">将棋ひろば · このページだけで動作します（通信・ログイン不要）</p>
+    <p class="footer-note">将棋ひろば · ローカル対局と通信対局に対応</p>
   </main>
 
   <div class="modal-backdrop" id="promotion-modal" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
@@ -303,7 +345,7 @@
     <div class="modal">
       <h2 id="info-title">遊び方・ルール</h2>
       <p id="info-text">
-        このゲームは、同じ端末を交代で使う2人対局です。先手が下側、後手が上側です。駒を選ぶと動ける場所が表示されます。相手の駒を取ると自分の持ち駒になり、自分の番に盤上へ打てます。<br><br>
+        通信対局では部屋を作成して合言葉を相手に伝えます。ローカル対局は同じ端末を交代で使う2人対局です。先手が下側、後手が上側です。駒を選ぶと動ける場所が表示されます。相手の駒を取ると自分の持ち駒になり、自分の番に盤上へ打てます。<br><br>
         自分の玉が王手になる手は指せません。二歩、行き場のない駒打ち、打ち歩詰めも禁止です。成れる場所では「成る／成らない」を選べます。歩・香は最奥段、桂は奥から2段目までで成りが必須です。
       </p>
       <div class="modal-actions single"><button class="action-button primary" id="info-close" type="button">閉じる</button></div>
@@ -322,6 +364,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     /* =========================================================
        将棋ひろば - game logic
@@ -329,9 +372,28 @@
        ========================================================= */
     'use strict';
 
+
+    // ---------- 通信対局の接続設定 ----------
+    // Publishable Keyのみを設定してください。Secret Keyは絶対に貼らないでください。
+    const SUPABASE_CONFIG = {
+      url: 'https://wiiuarqngvrborziczof.supabase.co',
+      publishableKey: 'ここにPublishable Keyを貼り付け'
+    };
+    let supabaseClient = null;
+    const onlineState = {
+      active: false,
+      roomId: null,
+      roomCode: '',
+      mySide: null,
+      phase: 'offline',
+      channel: null,
+      syncing: false,
+      applyingRemote: false
+    };
+
     // ---------- 1. 設定 ----------
     const CONFIG = {
-      version: '1.2.0',
+      version: '2.0.0',
       files: ['９','８','７','６','５','４','３','２','１'],
       ranks: ['一','二','三','四','五','六','七','八','九'],
       handOrder: ['R', 'B', 'G', 'S', 'N', 'L', 'P'],
@@ -565,7 +627,7 @@
     function saveForUndo() { undoStack.push(cloneState(state)); }
 
     function commitBoardMove(from, to, promote) {
-      if (state.gameOver) return;
+      if (state.gameOver || !canPlayerAct(state.currentPlayer)) return;
       const piece = state.board[from.row][from.col];
       if (!piece || !isLegalBoardMove(state.board, state.currentPlayer, from, to, promote)) return;
       saveForUndo();
@@ -583,7 +645,7 @@
     }
 
     function commitDrop(type, to) {
-      if (state.gameOver || !(state.hands[state.currentPlayer][type] > 0)) return;
+      if (state.gameOver || !canPlayerAct(state.currentPlayer) || !(state.hands[state.currentPlayer][type] > 0)) return;
       if (!dropSquares(state.board, state.currentPlayer, type, true).some(sq => sq.row === to.row && sq.col === to.col)) return;
       saveForUndo();
       const player = state.currentPlayer;
@@ -610,9 +672,11 @@
           : `${playerName(movingPlayer)}の勝ち！ 相手に指せる手がありません。`;
       }
       render();
+      if (onlineState.active && !onlineState.applyingRemote) void publishOnlineState(movingPlayer);
     }
 
     function undoMove() {
+      if (onlineState.active) { window.alert('通信対局では「1手戻す」は使えません。'); return; }
       if (!undoStack.length) return;
       state = undoStack.pop();
       selection = null; legalTargets = []; pendingMove = null;
@@ -621,6 +685,7 @@
     }
 
     function resetGame() {
+      if (onlineState.active) { window.alert('通信対局中は「最初から」は使えません。'); return; }
       if (state.moveLog.length && !window.confirm('最初からやり直しますか？ 現在の対局は消えます。')) return;
       state = createInitialState(); undoStack = []; selection = null; legalTargets = []; pendingMove = null;
       closeModal('promotion-modal');
@@ -673,7 +738,7 @@
         hasPieces = true;
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'hand-piece';
-        button.disabled = state.gameOver || state.currentPlayer !== player;
+        button.disabled = state.gameOver || state.currentPlayer !== player || !canPlayerAct(player);
         if (selection && selection.kind === 'drop' && selection.type === type && player === state.currentPlayer) button.classList.add('selected');
         button.innerHTML = `<span class="hand-glyph">${CONFIG.names[type]}</span><span class="hand-count">${count}</span>`;
         button.setAttribute('aria-label', `${CONFIG.names[type]}を${count}枚、打つ`);
@@ -693,16 +758,25 @@
       if (state.gameOver) {
         turnTitle.textContent = '対局終了';
         turnSubtitle.textContent = state.result;
-        turnMessage.textContent = '「最初から」で新しい対局';
+        turnMessage.textContent = onlineState.active ? '通信対局が終了しました' : '「最初から」で新しい対局';
         turnMessage.className = 'turn-message';
       } else {
         const checked = isInCheck(state.board, state.currentPlayer);
         turnTitle.textContent = `${playerName(state.currentPlayer)}の番です`;
         turnSubtitle.textContent = state.currentPlayer === PLAYERS.SENTE ? '先手（下側）の手番です。' : '後手（上側）の手番です。';
-        turnMessage.textContent = checked ? '王手！ 玉を守ってください' : (selection ? '移動先を選んでください' : '駒を選んでください');
+        if (onlineState.active && onlineState.phase === 'waiting') {
+          turnMessage.textContent = '相手の参加を待っています';
+        } else if (onlineState.active && onlineState.phase !== 'playing') {
+          turnMessage.textContent = '通信状態を確認してください';
+        } else if (onlineState.active && state.currentPlayer !== onlineState.mySide) {
+          turnMessage.textContent = '相手の手番です';
+        } else {
+          turnMessage.textContent = checked ? '王手！ 玉を守ってください' : (selection ? '移動先を選んでください' : '駒を選んでください');
+        }
         turnMessage.className = checked ? 'turn-message check' : 'turn-message';
       }
-      $('undo-button').disabled = undoStack.length === 0;
+      $('undo-button').disabled = onlineState.active || undoStack.length === 0;
+      $('reset-button').disabled = onlineState.active;
     }
 
     function renderMoves() {
@@ -733,10 +807,279 @@
 
     function render() {
       renderBoard(); renderHand(PLAYERS.GOTE); renderHand(PLAYERS.SENTE); renderStatus(); renderMoves(); renderVictory();
+      if (onlineState.active) refreshOnlinePanel();
     }
 
+
+
+    // ---------- 7. Supabase通信対局 ----------
+    function canPlayerAct(player) {
+      if (!onlineState.active) return true;
+      return onlineState.phase === 'playing' && !onlineState.syncing && onlineState.mySide === player;
+    }
+
+    function getSupabaseClient() {
+      if (supabaseClient) return supabaseClient;
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        throw new Error('Supabaseの通信ライブラリを読み込めませんでした。インターネット接続を確認してください。');
+      }
+      const key = SUPABASE_CONFIG.publishableKey.trim();
+      if (!key || key === 'ここにPublishable Keyを貼り付け') {
+        throw new Error('HTML内のSUPABASE_CONFIGにPublishable Keyを設定してください。Secret Keyではありません。');
+      }
+      supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, key);
+      return supabaseClient;
+    }
+
+    async function ensureAnonymousLogin() {
+      const client = getSupabaseClient();
+      const sessionResult = await client.auth.getSession();
+      if (sessionResult.error) throw sessionResult.error;
+      if (!sessionResult.data.session) {
+        const signInResult = await client.auth.signInAnonymously();
+        if (signInResult.error) throw signInResult.error;
+      }
+      return client;
+    }
+
+    function setOnlineMessage(message, kind = '') {
+      const element = $('online-status');
+      element.textContent = message;
+      element.className = `online-status${kind ? ' ' + kind : ''}`;
+    }
+
+    function refreshOnlinePanel() {
+      const detailsActive = onlineState.active;
+      $('copy-room-code-button').hidden = !detailsActive;
+      $('disconnect-room-button').hidden = !detailsActive;
+      $('create-room-button').disabled = detailsActive;
+      $('join-room-button').disabled = detailsActive;
+      $('room-code-input').disabled = detailsActive;
+      $('host-side-select').disabled = detailsActive;
+
+      if (!detailsActive) return;
+      const side = playerName(onlineState.mySide);
+      let message = `部屋：${onlineState.roomCode}\nあなたは${side}です。`;
+      if (onlineState.phase === 'waiting') {
+        message += '\n相手の参加を待っています。合言葉を相手に伝えてください。';
+      } else if (onlineState.phase === 'playing') {
+        message += state.currentPlayer === onlineState.mySide
+          ? '\n対局中：あなたの手番です。'
+          : '\n対局中：相手の手番です。';
+      } else if (onlineState.phase === 'finished' || state.gameOver) {
+        message += '\n対局終了です。';
+      } else {
+        message += '\n通信状態を確認しています。';
+      }
+      if (onlineState.syncing) message += '\n指し手を送信中…';
+      setOnlineMessage(message, onlineState.phase === 'playing' ? 'good' : '');
+    }
+
+    function resetBoardForOnlineRoom() {
+      state = createInitialState();
+      undoStack = [];
+      selection = null;
+      legalTargets = [];
+      pendingMove = null;
+      closeModal('promotion-modal');
+      render();
+    }
+
+    async function openOnlineRoom(roomId, roomCode, mySide) {
+      const client = getSupabaseClient();
+      onlineState.active = true;
+      onlineState.roomId = roomId;
+      onlineState.roomCode = roomCode;
+      onlineState.mySide = mySide;
+      onlineState.phase = 'waiting';
+      onlineState.syncing = false;
+      resetBoardForOnlineRoom();
+      refreshOnlinePanel();
+
+      if (onlineState.channel) {
+        await client.removeChannel(onlineState.channel);
+        onlineState.channel = null;
+      }
+      onlineState.channel = client
+        .channel(`shogi-room-${roomId}`)
+        .on('postgres_changes', {
+          event: 'UPDATE', schema: 'public', table: 'shogi_rooms', filter: `id=eq.${roomId}`
+        }, payload => applyOnlineRoomRow(payload.new))
+        .subscribe((status) => {
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            setOnlineMessage('リアルタイム接続に失敗しました。ページを再読み込みして確認してください。', 'error');
+          }
+        });
+
+      const { data, error } = await client
+        .from('shogi_rooms')
+        .select('*')
+        .eq('id', roomId)
+        .single();
+      if (error) throw error;
+      applyOnlineRoomRow(data);
+    }
+
+    function applyOnlineRoomRow(row) {
+      if (!onlineState.active || !row || row.id !== onlineState.roomId) return;
+      onlineState.phase = row.status;
+      const incoming = row.game_state;
+      if (incoming && Array.isArray(incoming.board) && incoming.board.length === 9) {
+        const incomingMoveNumber = Number(incoming.moveNumber || 0);
+        if (incomingMoveNumber > Number(state.moveNumber || 0)) {
+          onlineState.applyingRemote = true;
+          state = {
+            board: incoming.board,
+            hands: incoming.hands || { sente: {}, gote: {} },
+            currentPlayer: row.current_turn || incoming.currentPlayer || PLAYERS.SENTE,
+            moveLog: incoming.moveLog || [],
+            moveNumber: incomingMoveNumber,
+            gameOver: !!incoming.gameOver,
+            result: incoming.result || '',
+            lastMove: incoming.lastMove || null
+          };
+          undoStack = [];
+          selection = null;
+          legalTargets = [];
+          pendingMove = null;
+          onlineState.applyingRemote = false;
+          render();
+        }
+      }
+      refreshOnlinePanel();
+      renderStatus();
+      renderVictory();
+    }
+
+    async function publishOnlineState(movingPlayer) {
+      if (!onlineState.active || onlineState.phase !== 'playing' || onlineState.syncing) return;
+      onlineState.syncing = true;
+      refreshOnlinePanel();
+      const payload = {
+        board: state.board,
+        hands: state.hands,
+        currentPlayer: state.currentPlayer,
+        moveLog: state.moveLog,
+        moveNumber: state.moveNumber,
+        gameOver: state.gameOver,
+        result: state.result,
+        lastMove: state.lastMove
+      };
+      try {
+        const client = getSupabaseClient();
+        const { error } = await client.rpc('update_shogi_game', {
+          p_room_id: onlineState.roomId,
+          p_game_state: payload,
+          p_next_turn: state.currentPlayer,
+          p_status: state.gameOver ? 'finished' : 'playing',
+          p_winner: state.gameOver ? movingPlayer : null
+        });
+        if (error) throw error;
+        undoStack = [];
+        onlineState.phase = state.gameOver ? 'finished' : 'playing';
+      } catch (error) {
+        // 送信が失敗したら、直前の確定局面に戻す。
+        if (undoStack.length) state = undoStack.pop();
+        selection = null;
+        legalTargets = [];
+        pendingMove = null;
+        const message = error && error.message ? error.message : String(error);
+        setOnlineMessage(`指し手を送信できませんでした。盤面を直前の状態に戻しました。\n${message}`, 'error');
+      } finally {
+        onlineState.syncing = false;
+        render();
+        refreshOnlinePanel();
+      }
+    }
+
+    async function createOnlineRoom() {
+      if (onlineState.active) return;
+      const code = $('room-code-input').value.trim();
+      const side = $('host-side-select').value;
+      if (code.length < 4 || code.length > 32) {
+        setOnlineMessage('合言葉は4〜32文字で入力してください。', 'error');
+        return;
+      }
+      $('create-room-button').disabled = true;
+      $('join-room-button').disabled = true;
+      setOnlineMessage('匿名接続して部屋を作っています…');
+      try {
+        const client = await ensureAnonymousLogin();
+        const { data, error } = await client.rpc('create_shogi_room', {
+          p_room_code: code,
+          p_host_side: side
+        });
+        if (error) throw error;
+        await openOnlineRoom(data.room_id, code.toLowerCase(), data.player_side);
+      } catch (error) {
+        const message = error && error.message ? error.message : String(error);
+        setOnlineMessage(`部屋を作れませんでした。\n${message}`, 'error');
+      } finally {
+        if (!onlineState.active) {
+          $('create-room-button').disabled = false;
+          $('join-room-button').disabled = false;
+        }
+      }
+    }
+
+    async function joinOnlineRoom() {
+      if (onlineState.active) return;
+      const code = $('room-code-input').value.trim();
+      if (code.length < 4 || code.length > 32) {
+        setOnlineMessage('合言葉は4〜32文字で入力してください。', 'error');
+        return;
+      }
+      $('create-room-button').disabled = true;
+      $('join-room-button').disabled = true;
+      setOnlineMessage('匿名接続して部屋を探しています…');
+      try {
+        const client = await ensureAnonymousLogin();
+        const { data, error } = await client.rpc('join_shogi_room', {
+          p_room_code: code
+        });
+        if (error) throw error;
+        await openOnlineRoom(data.room_id, code.toLowerCase(), data.player_side);
+      } catch (error) {
+        const message = error && error.message ? error.message : String(error);
+        setOnlineMessage(`部屋に参加できませんでした。\n${message}`, 'error');
+      } finally {
+        if (!onlineState.active) {
+          $('create-room-button').disabled = false;
+          $('join-room-button').disabled = false;
+        }
+      }
+    }
+
+    async function disconnectOnlineRoom() {
+      if (!onlineState.active) return;
+      const client = getSupabaseClient();
+      if (!window.confirm('通信対局から切断しますか？\n部屋のデータと合言葉はサーバーに残ります。')) return;
+      if (onlineState.channel) await client.removeChannel(onlineState.channel);
+      onlineState.active = false;
+      onlineState.roomId = null;
+      onlineState.roomCode = '';
+      onlineState.mySide = null;
+      onlineState.phase = 'offline';
+      onlineState.channel = null;
+      onlineState.syncing = false;
+      resetBoardForOnlineRoom();
+      setOnlineMessage('通信を終了しました。部屋のデータはサーバーに残っています。');
+      refreshOnlinePanel();
+    }
+
+    async function copyOnlineRoomCode() {
+      if (!onlineState.roomCode) return;
+      try {
+        await navigator.clipboard.writeText(onlineState.roomCode);
+        setOnlineMessage(`合言葉「${onlineState.roomCode}」をコピーしました。`, 'good');
+      } catch (_) {
+        setOnlineMessage(`合言葉：${onlineState.roomCode}\nコピーできない場合は手動で共有してください。`);
+      }
+    }
+
+
     function onSquareClick(row, col) {
-      if (state.gameOver) return;
+      if (state.gameOver || !canPlayerAct(state.currentPlayer)) return;
       const target = { row, col };
       const piece = state.board[row][col];
       if (selection && legalTargets.some(move => move.row === row && move.col === col)) {
@@ -763,7 +1106,7 @@
     }
 
     function onHandClick(type) {
-      if (state.gameOver) return;
+      if (state.gameOver || !canPlayerAct(state.currentPlayer)) return;
       if (!(state.hands[state.currentPlayer][type] > 0)) return;
       selection = { kind: 'drop', type };
       legalTargets = dropSquares(state.board, state.currentPlayer, type, true);
@@ -777,7 +1120,10 @@
     $('version-label').textContent = CONFIG.version;
     $('undo-button').addEventListener('click', undoMove);
     $('reset-button').addEventListener('click', resetGame);
-    $('victory-restart').addEventListener('click', startNewGame);
+    $('victory-restart').addEventListener('click', () => {
+      if (onlineState.active) { window.alert('通信対局の再戦機能はまだありません。通信を終了してからローカル対局を始めてください。'); return; }
+      startNewGame();
+    });
     $('victory-close').addEventListener('click', () => $('victory-overlay').classList.remove('show'));
     $('promote-yes').addEventListener('click', () => {
       if (pendingMove) commitBoardMove(pendingMove.from, pendingMove.to, true);
@@ -789,6 +1135,10 @@
     });
     $('help-button').addEventListener('click', () => openModal('info-modal'));
     $('info-close').addEventListener('click', () => closeModal('info-modal'));
+    $('create-room-button').addEventListener('click', createOnlineRoom);
+    $('join-room-button').addEventListener('click', joinOnlineRoom);
+    $('copy-room-code-button').addEventListener('click', copyOnlineRoomCode);
+    $('disconnect-room-button').addEventListener('click', disconnectOnlineRoom);
     ['promotion-modal', 'info-modal'].forEach(id => {
       $(id).addEventListener('click', event => { if (event.target === $(id)) closeModal(id); });
     });
