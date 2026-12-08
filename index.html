@@ -105,7 +105,11 @@ SOFTWARE.
     .turn-card h2 { margin: 0; font-size: 17px; }
     .turn-card p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
     .turn-message { font-size: 12px; color: var(--muted); text-align: right; }
-    .turn-message.check { color: var(--danger); font-weight: 800; }
+    .turn-message.check {
+      color: #9e2a1f; font-weight: 800;
+      padding: 4px 10px; border-radius: 999px;
+      background: #fdeceb; border: 1px solid rgba(180,75,61,.24);
+    }
 
     .hand-panel { padding: 11px 14px 13px; margin: 0 0 10px; }
     .hand-panel.bottom { margin: 10px 0 0; }
@@ -138,9 +142,9 @@ SOFTWARE.
     }
     .square:nth-child(9n) { border-right: 0; }
     .square:nth-last-child(-n + 9) { border-bottom: 0; }
-    .square:hover { background: rgba(255,255,255,.13); }
-    .square.last-move { background: rgba(255,255,255,.24); }
-    .square.selected { background: rgba(245, 213, 108, .75); box-shadow: inset 0 0 0 3px #b77c22; }
+    .square:hover { background: rgba(255,255,255,.15); }
+    .square.last-move { background: rgba(245, 208, 96, .35); }
+    .square.selected { background: rgba(245, 213, 108, .78); box-shadow: inset 0 0 0 3px #b77c22; }
     .square.legal::after {
       content: ""; position: absolute; width: 24%; aspect-ratio: 1; border-radius: 50%;
       background: rgba(42, 91, 63, .62); pointer-events: none;
@@ -148,13 +152,13 @@ SOFTWARE.
     .square.legal:has(.piece)::after { width: 82%; background: transparent; border: 3px solid rgba(42,91,63,.72); }
     .piece {
       width: 82%; height: 88%; display: grid; place-items: center; position: relative; z-index: 1;
-      color: var(--piece-text); background: linear-gradient(155deg, #fff6dc, var(--piece));
+      color: var(--piece-text); background: linear-gradient(155deg, #fff8e4, var(--piece));
       clip-path: polygon(50% 0%, 93% 13%, 84% 100%, 16% 100%, 7% 13%);
-      filter: drop-shadow(0 1px 1px rgba(62,42,17,.42));
+      filter: drop-shadow(0 1px 1.5px rgba(56,37,14,.45));
       font-size: clamp(14px, 3.4vw, 27px); font-weight: 900; line-height: 1;
     }
     .piece.gote { transform: rotate(180deg); }
-    .piece.promoted { color: #ad3d27; }
+    .piece.promoted { color: #b8351e; }
     .piece.king { font-size: clamp(13px, 3.15vw, 25px); }
     .board-help { padding: 9px 3px 0; color: rgba(255,255,255,.86); font-size: 11px; text-align: center; }
 
@@ -168,6 +172,7 @@ SOFTWARE.
       transition: background .15s, transform .15s, border-color .15s;
     }
     .action-button:hover { background: #f2f6f1; border-color: #a8b8ac; transform: translateY(-1px); }
+    .action-button:active { transform: translateY(0); }
     .action-button.primary { background: var(--green); color: #fff; border-color: var(--green); }
     .action-button.primary:hover { background: var(--green-dark); }
     .action-button:disabled { opacity: .42; cursor: not-allowed; transform: none; }
@@ -880,6 +885,7 @@ SOFTWARE.
     let selection = null; // { kind: 'piece', row, col } or { kind: 'drop', type }
     let legalTargets = [];
     let pendingMove = null;
+    let victoryOverlayDismissed = false;
 
     // ---------- コンピュータ対戦の状態 ----------
     const cpuState = {
@@ -929,6 +935,20 @@ SOFTWARE.
       next.rules = normalizeRules(position.rules);
       next.positionHistory = [{ key: createSfen(next), mover: null, gaveCheck: false }];
       return next;
+    }
+
+    function applyInitialOutcomeIfNeeded() {
+      if (state.gameOver) return;
+      if (!hasAnyLegalMove(state.board, state.currentPlayer, true)) {
+        const winner = otherPlayer(state.currentPlayer);
+        const checked = isInCheck(state.board, state.currentPlayer);
+        state.gameOver = true;
+        state.resultCode = 'win';
+        state.winner = winner;
+        state.result = checked
+          ? `${playerName(winner)}の勝ち！ 初期局面がすでに詰みです。`
+          : `${playerName(winner)}の勝ち！ 初期局面で指せる手がありません。`;
+      }
     }
 
     function createSfen(position) {
@@ -1159,6 +1179,7 @@ SOFTWARE.
         !isRulesDefault(setupPosition.rules);
       setupPosition.setupRevision = setupIsCustom ? 1 : 0;
       state = createStateFromSetup(setupPosition);
+      applyInitialOutcomeIfNeeded();
       undoStack = [];
       selection = null; legalTargets = []; pendingMove = null;
       closeModal('setup-modal');
@@ -1175,6 +1196,7 @@ SOFTWARE.
       setupPosition.rules = retainedRules;
       setupIsCustom = !isRulesDefault(retainedRules);
       state = createStateFromSetup(setupPosition);
+      applyInitialOutcomeIfNeeded();
       undoStack = [];
       selection = null; legalTargets = []; pendingMove = null;
       $('setup-summary').textContent = setupIsCustom
@@ -1632,6 +1654,7 @@ self.onmessage = async function (event) {
       cpuState.thinking = false;
       cpuState.executing = false;
       state = createStateFromSetup(setupPosition);
+      applyInitialOutcomeIfNeeded();
       undoStack = [];
       selection = null; legalTargets = []; pendingMove = null;
       closeModal('promotion-modal');
@@ -1810,13 +1833,13 @@ ${status.reason}`);
       if (onlineState.active) { window.alert('通信対局中は「最初から」は使えません。'); return; }
       if (state.moveLog.length && !window.confirm('最初からやり直しますか？ 現在の対局は消えます。')) return;
       if (cpuState.active) { startCpuGame(true); return; }
-      state = createStateFromSetup(setupPosition); undoStack = []; selection = null; legalTargets = []; pendingMove = null;
+      state = createStateFromSetup(setupPosition); applyInitialOutcomeIfNeeded(); undoStack = []; selection = null; legalTargets = []; pendingMove = null;
       closeModal('promotion-modal');
       render();
     }
 
     function startNewGame() {
-      state = createStateFromSetup(setupPosition); undoStack = []; selection = null; legalTargets = []; pendingMove = null;
+      state = createStateFromSetup(setupPosition); applyInitialOutcomeIfNeeded(); undoStack = []; selection = null; legalTargets = []; pendingMove = null;
       closeModal('promotion-modal');
       render();
     }
@@ -1929,6 +1952,10 @@ ${status.reason}`);
     function renderVictory() {
       const overlay = $('victory-overlay');
       if (state.gameOver) {
+        if (victoryOverlayDismissed) {
+          overlay.classList.remove('show');
+          return;
+        }
         if (state.resultCode === 'draw') {
           $('victory-title').textContent = '引き分けです';
         } else {
@@ -1940,6 +1967,7 @@ ${status.reason}`);
         $('victory-message').textContent = state.result;
         overlay.classList.add('show');
       } else {
+        victoryOverlayDismissed = false;
         overlay.classList.remove('show');
       }
     }
@@ -2367,9 +2395,21 @@ ${status.reason}`);
       $('setup-erase-toggle').textContent = `消しゴム：${setupEraseMode ? 'ON' : 'OFF'}`;
       $('setup-erase-toggle').classList.toggle('setup-erase-active', setupEraseMode);
     });
+    $('setup-owner').addEventListener('change', () => {
+      if (setupEraseMode) {
+        setupEraseMode = false;
+        $('setup-erase-toggle').textContent = '消しゴム：OFF';
+        $('setup-erase-toggle').classList.remove('setup-erase-active');
+      }
+    });
     $('setup-type').addEventListener('change', () => {
       if (['K', 'G'].includes($('setup-type').value)) $('setup-promoted').checked = false;
       $('setup-promoted').disabled = ['K', 'G'].includes($('setup-type').value);
+      if (setupEraseMode) {
+        setupEraseMode = false;
+        $('setup-erase-toggle').textContent = '消しゴム：OFF';
+        $('setup-erase-toggle').classList.remove('setup-erase-active');
+      }
     });
     $('setup-board').addEventListener('click', event => {
       const cell = event.target.closest('button[data-row][data-col]');
@@ -2406,7 +2446,10 @@ ${status.reason}`);
       if (cpuState.active) { startCpuGame(); return; }
       startNewGame();
     });
-    $('victory-close').addEventListener('click', () => $('victory-overlay').classList.remove('show'));
+    $('victory-close').addEventListener('click', () => {
+      victoryOverlayDismissed = true;
+      $('victory-overlay').classList.remove('show');
+    });
     $('promote-yes').addEventListener('click', () => {
       if (pendingMove) commitBoardMove(pendingMove.from, pendingMove.to, true);
       closeModal('promotion-modal');
@@ -2427,7 +2470,7 @@ ${status.reason}`);
     $('cpu-custom-time').addEventListener('input', () => {
       $('cpu-custom-time-label').textContent = $('cpu-custom-time').value + '秒';
     });
-    $('start-cpu-button').addEventListener('click', startCpuGame);
+    $('start-cpu-button').addEventListener('click', () => startCpuGame(false));
     $('stop-cpu-button').addEventListener('click', stopCpuGame);
     ['promotion-modal', 'info-modal'].forEach(id => {
       $(id).addEventListener('click', event => { if (event.target === $(id)) closeModal(id); });
