@@ -212,6 +212,15 @@
     .online-status.error { color: #8b2f27; background: #fff0ed; }
     .online-status.good { color: #24533a; background: #edf6ee; }
 
+    /* ---------- コンピュータ対戦 ---------- */
+    .cpu-panel { border: 1px solid rgba(36,75,58,.18); }
+    .cpu-description { margin: -3px 0 10px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .cpu-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .cpu-setting label { display: block; margin: 0 0 5px; color: #536359; font-size: 12px; font-weight: 750; }
+    .cpu-actions { margin-top: 10px; }
+    .cpu-status { margin: 9px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .cpu-status.good { color: #24533a; }
+
     @media (max-width: 820px) {
       .game-layout { grid-template-columns: minmax(0, 1fr); gap: 15px; max-width: 680px; margin: 0 auto; }
       .side-column { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -249,7 +258,7 @@
         <div class="brand-mark" aria-hidden="true">将</div>
         <div><h1>将棋ひろば</h1><p>ひとつの画面で、気軽に本格対局。</p></div>
       </div>
-      <div class="version">バージョン <span id="version-label">2.1.0</span></div>
+      <div class="version">バージョン <span id="version-label">2.2.0</span></div>
     </div>
   </header>
 
@@ -281,6 +290,33 @@
       </section>
 
       <aside class="side-column">
+        <section class="side-panel panel cpu-panel">
+          <h3>コンピュータ対戦</h3>
+          <p class="cpu-description">CPUと1人で対局できます。強さと先手・後手を選んでください。</p>
+          <div class="cpu-settings">
+            <div class="cpu-setting">
+              <label for="cpu-level">CPUの強さ</label>
+              <select class="online-select" id="cpu-level">
+                <option value="1">Lv.1 初級</option>
+                <option value="2" selected>Lv.2 中級</option>
+                <option value="3">Lv.3 上級</option>
+              </select>
+            </div>
+            <div class="cpu-setting">
+              <label for="cpu-human-side">あなたの側</label>
+              <select class="online-select" id="cpu-human-side">
+                <option value="sente">先手（下側）</option>
+                <option value="gote">後手（上側）</option>
+              </select>
+            </div>
+          </div>
+          <div class="cpu-actions">
+            <button class="action-button primary wide" id="start-cpu-button" type="button">CPU対戦を始める</button>
+            <button class="action-button wide" id="stop-cpu-button" type="button" hidden>CPU対戦を終了</button>
+          </div>
+          <p class="cpu-status" id="cpu-status" aria-live="polite">Lv.1はランダム、Lv.2は駒の損得、Lv.3は相手の応手も読んで指します。</p>
+        </section>
+
         <section class="side-panel panel online-panel">
           <h3>通信対局</h3>
           <p class="online-status" id="online-status" aria-live="polite">まだ通信対局に接続していません。部屋を作るか、合言葉で参加してください。</p>
@@ -393,7 +429,7 @@
 
     // ---------- 1. 設定 ----------
     const CONFIG = {
-      version: '2.1.0',
+      version: '2.2.0',
       files: ['９','８','７','６','５','４','３','２','１'],
       ranks: ['一','二','三','四','五','六','七','八','九'],
       handOrder: ['R', 'B', 'G', 'S', 'N', 'L', 'P'],
@@ -441,6 +477,16 @@
     let selection = null; // { kind: 'piece', row, col } or { kind: 'drop', type }
     let legalTargets = [];
     let pendingMove = null;
+
+    // ---------- コンピュータ対戦の状態 ----------
+    const cpuState = {
+      active: false,
+      humanSide: PLAYERS.SENTE,
+      level: 2,
+      thinking: false,
+      executing: false,
+      timer: null
+    };
 
     function cloneState(source) {
       return {
@@ -611,6 +657,226 @@
       return false;
     }
 
+    // ---------- CPU：合法手生成・局面評価 ----------
+    function getAllLegalMoves(position, player) {
+      const previous = state;
+      state = position;
+      try {
+        const moves = [];
+        for (let row = 0; row < 9; row++) for (let col = 0; col < 9; col++) {
+          const piece = position.board[row][col];
+          if (!piece || piece.owner !== player) continue;
+          for (const to of pseudoMoves(position.board, row, col, false)) {
+            const required = mustPromote(piece, to.row);
+            if (required) {
+              if (isLegalBoardMove(position.board, player, { row, col }, to, true))
+                moves.push({ kind: 'move', from: { row, col }, to, promote: true });
+            } else {
+              if (isLegalBoardMove(position.board, player, { row, col }, to, false))
+                moves.push({ kind: 'move', from: { row, col }, to, promote: false });
+              if (canPromote(piece, row, to.row) &&
+                  isLegalBoardMove(position.board, player, { row, col }, to, true))
+                moves.push({ kind: 'move', from: { row, col }, to, promote: true });
+            }
+          }
+        }
+        for (const type of CONFIG.handOrder) {
+          if ((position.hands[player][type] || 0) <= 0) continue;
+          for (const to of dropSquares(position.board, player, type, true))
+            moves.push({ kind: 'drop', type, to });
+        }
+        return moves;
+      } finally {
+        state = previous;
+      }
+    }
+
+    const CPU_PIECE_VALUE = { K: 20000, R: 1000, B: 900, G: 600, S: 500, N: 320, L: 280, P: 100 };
+
+    function evaluateCpuPosition(position, perspective) {
+      let score = 0;
+      for (let row = 0; row < 9; row++) for (let col = 0; col < 9; col++) {
+        const piece = position.board[row][col];
+        if (!piece) continue;
+        let value = CPU_PIECE_VALUE[piece.type] || 0;
+        if (piece.promoted) value += piece.type === 'R' || piece.type === 'B' ? 350 : 180;
+        score += piece.owner === perspective ? value : -value;
+      }
+      for (const side of [PLAYERS.SENTE, PLAYERS.GOTE]) {
+        for (const type of CONFIG.handOrder) {
+          const value = (CPU_PIECE_VALUE[type] || 0) * 0.92 * (position.hands[side][type] || 0);
+          score += side === perspective ? value : -value;
+        }
+      }
+      const previous = state;
+      state = position;
+      try {
+        if (isInCheck(position.board, otherPlayer(perspective))) score += 35;
+        if (isInCheck(position.board, perspective)) score -= 35;
+      } finally {
+        state = previous;
+      }
+      return score;
+    }
+
+    function applyCpuMove(position, move) {
+      const next = cloneState(position);
+      const player = position.currentPlayer;
+      if (move.kind === 'move') {
+        const result = applyBoardMove(next.board, move.from, move.to, move.promote);
+        next.board = result.board;
+        if (result.captured) {
+          const capturedType = result.captured.type;
+          next.hands[player][capturedType] = (next.hands[player][capturedType] || 0) + 1;
+        }
+      } else {
+        next.hands[player][move.type]--;
+        if (!next.hands[player][move.type]) delete next.hands[player][move.type];
+        next.board[move.to.row][move.to.col] = makePiece(move.type, player);
+      }
+      next.currentPlayer = otherPlayer(player);
+      return next;
+    }
+
+    function cpuSearch(position, depth, alpha, beta, perspective) {
+      if (depth <= 0) return evaluateCpuPosition(position, perspective);
+      const moves = getAllLegalMoves(position, position.currentPlayer);
+      if (!moves.length) {
+        const previous = state;
+        state = position;
+        let checked;
+        try { checked = isInCheck(position.board, position.currentPlayer); }
+        finally { state = previous; }
+        return checked
+          ? (position.currentPlayer === perspective ? -900000 - depth : 900000 + depth)
+          : 0;
+      }
+      const maximizing = position.currentPlayer === perspective;
+      let best = maximizing ? -Infinity : Infinity;
+      for (const move of moves) {
+        const value = cpuSearch(applyCpuMove(position, move), depth - 1, alpha, beta, perspective);
+        if (maximizing) {
+          best = Math.max(best, value);
+          alpha = Math.max(alpha, best);
+        } else {
+          best = Math.min(best, value);
+          beta = Math.min(beta, best);
+        }
+        if (beta <= alpha) break;
+      }
+      return best;
+    }
+
+    function chooseCpuMove() {
+      const moves = getAllLegalMoves(state, cpuState.humanSide === state.currentPlayer
+        ? otherPlayer(cpuState.humanSide) : state.currentPlayer);
+      if (!moves.length) return null;
+      if (cpuState.level === 1) return moves[Math.floor(Math.random() * moves.length)];
+
+      const cpuSide = cpuState.humanSide === PLAYERS.SENTE ? PLAYERS.GOTE : PLAYERS.SENTE;
+      let bestMove = moves[0];
+      let bestScore = -Infinity;
+      let bestMoves = [];
+      for (const move of moves) {
+        const next = applyCpuMove(state, move);
+        let score;
+        if (cpuState.level === 2) {
+          score = evaluateCpuPosition(next, cpuSide);
+          // 同点の手に少し揺らぎをつけ、毎回同じ手になりにくくする。
+          score += Math.random() * 4;
+        } else {
+          // 上級は相手の応手を1手読む（自分の手＋相手の手の合計2 ply）。
+          score = cpuSearch(next, 1, -Infinity, Infinity, cpuSide);
+          score += Math.random() * 0.5;
+        }
+        if (score > bestScore + 0.001) {
+          bestScore = score;
+          bestMoves = [move];
+        } else if (Math.abs(score - bestScore) <= 0.001) {
+          bestMoves.push(move);
+        }
+      }
+      bestMove = bestMoves[Math.floor(Math.random() * bestMoves.length)] || bestMove;
+      return bestMove;
+    }
+
+    function scheduleCpuTurn() {
+      if (!cpuState.active || state.gameOver || onlineState.active ||
+          state.currentPlayer === cpuState.humanSide || cpuState.thinking) return;
+      cpuState.thinking = true;
+      $('cpu-status').textContent = 'CPUが考えています…';
+      $('cpu-status').classList.add('good');
+      renderStatus();
+      cpuState.timer = window.setTimeout(() => {
+        cpuState.timer = null;
+        if (!cpuState.active || state.gameOver || onlineState.active) {
+          cpuState.thinking = false;
+          return;
+        }
+        const move = chooseCpuMove();
+        if (!move) {
+          cpuState.thinking = false;
+          return;
+        }
+        cpuState.executing = true;
+        if (move.kind === 'move') commitBoardMove(move.from, move.to, move.promote);
+        else commitDrop(move.type, move.to);
+        cpuState.executing = false;
+        cpuState.thinking = false;
+        if (cpuState.active) {
+          $('cpu-status').textContent = state.gameOver ? '対局が終了しました。' : 'あなたの番です。';
+          $('cpu-status').classList.toggle('good', !state.gameOver);
+        }
+        renderStatus();
+      }, cpuState.level === 1 ? 350 : cpuState.level === 2 ? 650 : 900);
+    }
+
+    function startCpuGame(skipConfirm = false) {
+      if (onlineState.active) {
+        window.alert('通信対局中はCPU対戦を始められません。先に通信を終了してください。');
+        return;
+      }
+      if (!skipConfirm && state.moveLog.length && !state.gameOver &&
+          !window.confirm('現在の対局を終了してCPU対戦を始めますか？')) return;
+      if (cpuState.timer) window.clearTimeout(cpuState.timer);
+      cpuState.active = true;
+      cpuState.humanSide = $('cpu-human-side').value;
+      cpuState.level = Number($('cpu-level').value) || 2;
+      cpuState.thinking = false;
+      cpuState.executing = false;
+      state = createInitialState();
+      undoStack = [];
+      selection = null; legalTargets = []; pendingMove = null;
+      closeModal('promotion-modal');
+      $('cpu-status').textContent = `Lv.${cpuState.level}で対局中。あなたは${playerName(cpuState.humanSide)}です。`;
+      $('cpu-status').classList.add('good');
+      $('create-room-button').disabled = true;
+      $('join-room-button').disabled = true;
+      $('start-cpu-button').hidden = true;
+      $('stop-cpu-button').hidden = false;
+      $('cpu-level').disabled = true;
+      $('cpu-human-side').disabled = true;
+      render();
+      scheduleCpuTurn();
+    }
+
+    function stopCpuGame() {
+      if (cpuState.timer) window.clearTimeout(cpuState.timer);
+      cpuState.timer = null;
+      cpuState.active = false;
+      cpuState.thinking = false;
+      cpuState.executing = false;
+      $('start-cpu-button').hidden = false;
+      $('stop-cpu-button').hidden = true;
+      $('cpu-level').disabled = false;
+      $('cpu-human-side').disabled = false;
+      $('cpu-status').textContent = 'CPU対戦を終了しました。';
+      $('cpu-status').classList.remove('good');
+      $('create-room-button').disabled = false;
+      $('join-room-button').disabled = false;
+      render();
+    }
+
     function allLegalMovesForPiece(row, col) {
       const piece = state.board[row][col];
       if (!piece || piece.owner !== state.currentPlayer) return [];
@@ -673,12 +939,20 @@
       }
       render();
       if (onlineState.active && !onlineState.applyingRemote) void publishOnlineState(movingPlayer);
+      else if (cpuState.active && !state.gameOver) scheduleCpuTurn();
     }
 
     function undoMove() {
       if (onlineState.active) { window.alert('通信対局では「1手戻す」は使えません。'); return; }
-      if (!undoStack.length) return;
-      state = undoStack.pop();
+      if (cpuState.active) {
+        if (cpuState.thinking) return;
+        if (undoStack.length < 2) return;
+        state = undoStack.pop();
+        state = undoStack.pop();
+      } else {
+        if (!undoStack.length) return;
+        state = undoStack.pop();
+      }
       selection = null; legalTargets = []; pendingMove = null;
       closeModal('promotion-modal');
       render();
@@ -687,6 +961,7 @@
     function resetGame() {
       if (onlineState.active) { window.alert('通信対局中は「最初から」は使えません。'); return; }
       if (state.moveLog.length && !window.confirm('最初からやり直しますか？ 現在の対局は消えます。')) return;
+      if (cpuState.active) { startCpuGame(true); return; }
       state = createInitialState(); undoStack = []; selection = null; legalTargets = []; pendingMove = null;
       closeModal('promotion-modal');
       render();
@@ -762,8 +1037,11 @@
         turnMessage.className = 'turn-message';
       } else {
         const checked = isInCheck(state.board, state.currentPlayer);
-        turnTitle.textContent = `${playerName(state.currentPlayer)}の番です`;
-        turnSubtitle.textContent = state.currentPlayer === PLAYERS.SENTE ? '先手（下側）の手番です。' : '後手（上側）の手番です。';
+        turnTitle.textContent = cpuState.active && state.currentPlayer !== cpuState.humanSide
+          ? 'CPUの番です' : `${playerName(state.currentPlayer)}の番です`;
+        turnSubtitle.textContent = cpuState.active && state.currentPlayer !== cpuState.humanSide
+          ? `CPUが${playerName(state.currentPlayer)}で考えています。`
+          : (state.currentPlayer === PLAYERS.SENTE ? '先手（下側）の手番です。' : '後手（上側）の手番です。');
         if (onlineState.active && onlineState.phase === 'waiting') {
           turnMessage.textContent = '相手の参加を待っています';
         } else if (onlineState.active && onlineState.phase !== 'playing') {
@@ -775,8 +1053,10 @@
         }
         turnMessage.className = checked ? 'turn-message check' : 'turn-message';
       }
-      $('undo-button').disabled = onlineState.active || undoStack.length === 0;
+      $('undo-button').disabled = onlineState.active || (cpuState.active ? (cpuState.thinking || undoStack.length < 2) : undoStack.length === 0);
       $('reset-button').disabled = onlineState.active;
+      $('start-cpu-button').disabled = onlineState.active || cpuState.active;
+      $('stop-cpu-button').disabled = onlineState.active || !cpuState.active;
     }
 
     function renderMoves() {
@@ -814,8 +1094,11 @@
 
     // ---------- 7. Supabase通信対局 ----------
     function canPlayerAct(player) {
-      if (!onlineState.active) return true;
-      return onlineState.phase === 'playing' && !onlineState.syncing && onlineState.mySide === player;
+      if (onlineState.active)
+        return onlineState.phase === 'playing' && !onlineState.syncing && onlineState.mySide === player;
+      if (cpuState.active)
+        return cpuState.executing || (!cpuState.thinking && player === cpuState.humanSide);
+      return true;
     }
 
     function getSupabaseClient() {
@@ -852,8 +1135,8 @@
       const detailsActive = onlineState.active;
       $('copy-room-code-button').hidden = !detailsActive;
       $('disconnect-room-button').hidden = !detailsActive;
-      $('create-room-button').disabled = detailsActive;
-      $('join-room-button').disabled = detailsActive;
+      $('create-room-button').disabled = detailsActive || cpuState.active;
+      $('join-room-button').disabled = detailsActive || cpuState.active;
       $('room-code-input').disabled = detailsActive;
       $('host-side-select').disabled = detailsActive;
 
@@ -1014,7 +1297,7 @@
     }
 
     async function createOnlineRoom() {
-      if (onlineState.active) return;
+      if (onlineState.active || cpuState.active) return;
       const code = $('room-code-input').value.trim();
       const side = $('host-side-select').value;
       if (code.length < 4 || code.length > 32) {
@@ -1044,7 +1327,7 @@
     }
 
     async function joinOnlineRoom() {
-      if (onlineState.active) return;
+      if (onlineState.active || cpuState.active) return;
       const code = $('room-code-input').value.trim();
       if (code.length < 4 || code.length > 32) {
         setOnlineMessage('合言葉は4〜32文字で入力してください。', 'error');
@@ -1143,6 +1426,7 @@
     $('reset-button').addEventListener('click', resetGame);
     $('victory-restart').addEventListener('click', () => {
       if (onlineState.active) { window.alert('通信対局の再戦機能はまだありません。通信を終了してからローカル対局を始めてください。'); return; }
+      if (cpuState.active) { startCpuGame(); return; }
       startNewGame();
     });
     $('victory-close').addEventListener('click', () => $('victory-overlay').classList.remove('show'));
@@ -1160,6 +1444,8 @@
     $('join-room-button').addEventListener('click', joinOnlineRoom);
     $('copy-room-code-button').addEventListener('click', copyOnlineRoomCode);
     $('disconnect-room-button').addEventListener('click', disconnectOnlineRoom);
+    $('start-cpu-button').addEventListener('click', startCpuGame);
+    $('stop-cpu-button').addEventListener('click', stopCpuGame);
     ['promotion-modal', 'info-modal'].forEach(id => {
       $(id).addEventListener('click', event => { if (event.target === $(id)) closeModal(id); });
     });
