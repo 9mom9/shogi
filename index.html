@@ -187,6 +187,19 @@ SOFTWARE.
     .modal-actions.single { grid-template-columns: 1fr; }
 
 
+    .rules-modal {
+      width: min(100%, 760px);
+      max-height: 90vh;
+      overflow: auto;
+    }
+    .rules-help-content { color: var(--muted); font-size: 13px; line-height: 1.75; }
+    .rules-help-lead { margin: 0 0 12px !important; }
+    .rules-help-section { padding: 11px 0; border-top: 1px solid #edf0ea; }
+    .rules-help-section h3 { margin: 0 0 5px; color: var(--ink); font-size: 14px; }
+    .rules-help-section p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.75; }
+    .rules-help-section strong { color: var(--ink); }
+    .rules-help-section:last-of-type { padding-bottom: 3px; }
+
     /* ---------- 初期局面カスタム編集 ---------- */
     .setup-modal-shell {
       width: min(100%, 1080px); max-height: 94vh; overflow: auto;
@@ -223,7 +236,9 @@ SOFTWARE.
     .setup-turn-row select { flex:1; min-height:38px; padding:7px 8px; border:1px solid #dce3dc; border-radius:9px; background:#fff; }
     .setup-rule-group + .setup-rule-group { margin-top:10px; padding-top:10px; border-top:1px solid #e5e9e3; }
     .setup-rule-group h4 { margin:0 0 5px; color:#536359; font-size:12px; }
-    .setup-rule-group .setup-check-row { margin-top:7px; }
+    .setup-rule-item { margin-top:9px; }
+    .setup-rule-item .setup-check-row { margin-top:0; }
+    .setup-rule-description { margin:3px 0 0 25px; color:var(--muted); font-size:10px; line-height:1.6; }
     .setup-rule-note { margin:8px 0 0; color:var(--muted); font-size:10px; line-height:1.6; }
     .setup-modal-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:14px; }
     .setup-hint { margin:8px 0 0; color:var(--muted); font-size:11px; line-height:1.6; }
@@ -509,17 +524,41 @@ SOFTWARE.
             <h3>対局ルールのカスタム</h3>
             <div class="setup-rule-group">
               <h4>反則・手の制限</h4>
-              <label class="setup-check-row"><input type="checkbox" id="rule-nifu" checked> 二歩を禁止する</label>
-              <label class="setup-check-row"><input type="checkbox" id="rule-pawn-drop-mate" checked> 打ち歩詰めを禁止する</label>
-              <label class="setup-check-row"><input type="checkbox" id="rule-dead-rank" checked> 行き所のない駒（歩・香・桂の打ち場所）を禁止する</label>
-              <label class="setup-check-row"><input type="checkbox" id="rule-self-check" checked> 王手放置（自玉が取られる状態）を禁止する</label>
-              <label class="setup-check-row"><input type="checkbox" id="rule-forced-promotion" checked> 歩・香・桂の強制成りを有効にする</label>
+              <div class="setup-rule-item">
+                <label class="setup-check-row"><input type="checkbox" id="rule-nifu" checked> 二歩を禁止する</label>
+                <p class="setup-rule-description">同じ縦の列に、自分の成っていない歩を2枚以上置くこと。OFFにすると、その列に歩を打てるようになります。</p>
+              </div>
+              <div class="setup-rule-item">
+                <label class="setup-check-row"><input type="checkbox" id="rule-pawn-drop-mate" checked> 打ち歩詰めを禁止する</label>
+                <p class="setup-rule-description">持ち駒の歩を打って、その手で相手の玉を詰ませること。OFFにすると、歩を打って詰ませてもよくなります。</p>
+              </div>
+              <div class="setup-rule-item">
+                <label class="setup-check-row"><input type="checkbox" id="rule-dead-rank" checked> 行き所のない駒（歩・香・桂の打ち場所）を禁止する</label>
+                <p class="setup-rule-description">歩・香を一番奥の段、桂を奥から2段目までに打つこと。OFFにすると、次に動けない場所にも打てます。</p>
+              </div>
+              <div class="setup-rule-item">
+                <label class="setup-check-row"><input type="checkbox" id="rule-self-check" checked> 王手放置（自玉への王手を解消しない手）を禁止する</label>
+                <p class="setup-rule-description">自分の玉が王手されているのに、その危険を解消しない手を指すこと。OFFにすると、自玉が王手のままになる手も指せます。</p>
+              </div>
+              <div class="setup-rule-item">
+                <label class="setup-check-row"><input type="checkbox" id="rule-forced-promotion" checked> 歩・香・桂の強制成りを有効にする</label>
+                <p class="setup-rule-description">歩・香は一番奥の段、桂は奥から2段目まで進むと成る必要があります。OFFにすると、成らずに残すこともできます（その駒は次に動けない場合があります）。</p>
+              </div>
             </div>
             <div class="setup-rule-group">
               <h4>対局の終了・特殊ルール</h4>
-              <label class="setup-check-row"><input type="checkbox" id="rule-sennichite" checked> 同一局面4回で千日手にする</label>
-              <label class="setup-check-row"><input type="checkbox" id="rule-perpetual-check" checked> 連続王手の千日手は王手側の負けにする</label>
-              <label class="setup-check-row"><input type="checkbox" id="rule-entering-king" checked> 入玉宣言法を有効にする</label>
+              <div class="setup-rule-item">
+                <label class="setup-check-row"><input type="checkbox" id="rule-sennichite" checked> 同一局面4回で千日手にする</label>
+                <p class="setup-rule-description">盤面・持ち駒・手番が同じ局面が4回現れたら、引き分けにします。OFFにすると自動判定しません。</p>
+              </div>
+              <div class="setup-rule-item">
+                <label class="setup-check-row"><input type="checkbox" id="rule-perpetual-check" checked> 連続王手の千日手は王手側の負けにする</label>
+                <p class="setup-rule-description">千日手の繰り返し中、片方が毎回王手をかけていた場合、その側を負けにします。OFFにすると連続王手でも引き分けになります。</p>
+              </div>
+              <div class="setup-rule-item">
+                <label class="setup-check-row"><input type="checkbox" id="rule-entering-king" checked> 入玉宣言法を有効にする</label>
+                <p class="setup-rule-description">玉が敵陣に入り、王手でなく、敵陣の駒が10枚以上あり、持ち駒を含む点数が基準以上なら勝ちを宣言できます。OFFにすると宣言できません。</p>
+              </div>
             </div>
             <button class="action-button wide" id="setup-rule-default" type="button">標準ルールに戻す</button>
             <p class="setup-rule-note">チェックを外すと、その制限を適用しません。王の捕獲・駒の基本的な動き・成れる範囲など、ゲームの土台となる処理は変更できません。CPUは通常の将棋ルールで指すため、上の5つの制限を緩めた設定ではCPU対戦を開始できません。</p>
@@ -545,12 +584,48 @@ SOFTWARE.
   </div>
 
   <div class="modal-backdrop" id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-title">
-    <div class="modal">
+    <div class="modal rules-modal">
       <h2 id="info-title">遊び方・ルール</h2>
-      <p id="info-text">
-        通信対局では部屋を作成して合言葉を相手に伝えます。ローカル対局は同じ端末を交代で使う2人対局です。先手が下側、後手が上側です。駒を選ぶと動ける場所が表示されます。相手の駒を取ると自分の持ち駒になり、自分の番に盤上へ打てます。<br><br>
-        標準ルールでは、自玉を王手にさらす手・二歩・打ち歩詰め・行き所のない駒を禁止し、歩・香・桂には強制成りがあります。これらは初期局面の「対局ルールのカスタム」で個別に変更できます。千日手は同一局面4回で判定し、連続王手を続けた側は負けになります。入玉宣言は条件を満たすと「入玉宣言（判定）」ボタンから行えます。
-      </p>
+      <div id="info-text" class="rules-help-content">
+        <p class="rules-help-lead">通信対局では部屋を作成して合言葉を相手に伝えます。ローカル対局は同じ端末を交代で使う2人対局です。先手が下側、後手が上側です。自分の駒を選ぶと動けるマスが表示されます。相手の駒を取ると自分の持ち駒になり、自分の番に空いているマスへ打てます。初期局面のカスタム画面では、駒の配置・持ち駒・先手後手に加えて、次のルールも変更できます。</p>
+
+        <section class="rules-help-section">
+          <h3>二歩</h3>
+          <p>同じ縦の列（筋）に、自分の成っていない歩を2枚以上置くことです。通常は禁止です。カスタムでOFFにすると、同じ筋に歩があっても歩を打てます。</p>
+        </section>
+        <section class="rules-help-section">
+          <h3>打ち歩詰め</h3>
+          <p>持ち駒の歩を打って、その手で相手の玉を詰ませることです。通常は禁止です。カスタムでOFFにすると、歩を打って詰ませることもできます。</p>
+        </section>
+        <section class="rules-help-section">
+          <h3>行き所のない駒</h3>
+          <p>歩・香を一番奥の段、桂を奥から2段目までに打つことです。次に動けなくなるため通常は禁止です。カスタムでOFFにすると、その場所にも打てます。</p>
+        </section>
+        <section class="rules-help-section">
+          <h3>王手放置</h3>
+          <p>自分の玉が王手されているのに、その危険を解消しない手を指すことです。通常は禁止です。カスタムでOFFにすると、自玉が王手のままになる手も指せます。</p>
+        </section>
+        <section class="rules-help-section">
+          <h3>強制成り</h3>
+          <p>歩・香は一番奥の段、桂は奥から2段目まで進むと成る必要があります。カスタムでOFFにすると、成らずに残すこともできます。ただし、成らなかった駒は次に動けなくなる場合があります。</p>
+        </section>
+        <section class="rules-help-section">
+          <h3>千日手</h3>
+          <p>盤面・持ち駒・手番が同じ局面が4回現れることです。通常は引き分けになります。カスタムでOFFにすると、自動的な千日手判定をしません。</p>
+        </section>
+        <section class="rules-help-section">
+          <h3>連続王手の千日手</h3>
+          <p>千日手の繰り返し中、片方が毎回王手をかけ続けていた場合、その王手を続けた側が負けになります。カスタムでOFFにすると、連続王手でも千日手は引き分けになります（千日手自体がONの場合）。</p>
+        </section>
+        <section class="rules-help-section">
+          <h3>入玉宣言法</h3>
+          <p>玉が敵陣三段目以内に入り、自玉が王手でなく、敵陣にある玉以外の駒が10枚以上あり、持ち駒を含む点数が基準以上なら「入玉宣言（判定）」から勝ちを宣言できます。このゲームの判定基準は先手28点以上・後手27点以上です。カスタムでOFFにすると宣言ボタンは使えません。</p>
+        </section>
+        <section class="rules-help-section">
+          <h3>カスタムルールとCPU対戦</h3>
+          <p>チェックを外すと、そのルールの制限を適用しません。標準ルールに戻すと、すべて通常の設定になります。CPUは通常の将棋ルールを前提に動くため、二歩・打ち歩詰め・行き所のない駒・王手放置・強制成りの5項目を緩めた設定ではCPU対戦を開始できません。</p>
+        </section>
+      </div>
       <div class="modal-actions single"><button class="action-button primary" id="info-close" type="button">閉じる</button></div>
     </div>
   </div>
