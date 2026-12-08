@@ -157,6 +157,40 @@
     .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     .modal-actions.single { grid-template-columns: 1fr; }
 
+
+    /* ---------- 対局終了表示：文字を大きく、シンプルに ---------- */
+    .victory-overlay {
+      position: fixed; inset: 0; z-index: 50; display: none;
+      place-items: center; padding: 18px;
+      background: rgba(15, 24, 18, .68);
+    }
+    .victory-overlay.show { display: grid; }
+    .victory-card {
+      width: min(100%, 560px); padding: 34px 22px 26px;
+      text-align: center; color: #fff; background: #244b3a;
+      border: 2px solid rgba(255,255,255,.2); border-radius: 18px;
+      box-shadow: 0 16px 48px rgba(0,0,0,.28);
+    }
+    .victory-kicker {
+      margin: 0 0 12px; color: #f4d58c;
+      font-size: 13px; font-weight: 800; letter-spacing: .16em;
+    }
+    .victory-card h2 {
+      margin: 0; font-size: clamp(30px, 7vw, 48px);
+      line-height: 1.35; font-weight: 900; overflow-wrap: anywhere;
+    }
+    .victory-card p {
+      margin: 12px 0 22px; color: rgba(255,255,255,.82);
+      line-height: 1.6; font-size: 14px;
+    }
+    .victory-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+    .victory-actions button {
+      min-height: 44px; padding: 10px 18px; border: 0;
+      border-radius: 10px; font-weight: 800; cursor: pointer;
+    }
+    .victory-restart { color: #233b2c; background: #f4d58c; }
+    .victory-close { color: #fff; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.32) !important; }
+
     @media (max-width: 820px) {
       .game-layout { grid-template-columns: minmax(0, 1fr); gap: 15px; max-width: 680px; margin: 0 auto; }
       .side-column { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -276,6 +310,18 @@
     </div>
   </div>
 
+  <div class="victory-overlay" id="victory-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="victory-card">
+      <div class="victory-kicker">対局終了</div>
+      <h2 id="victory-title">先手が勝ちました！</h2>
+      <p id="victory-message">お疲れさまでした。</p>
+      <div class="victory-actions">
+        <button class="victory-restart" id="victory-restart" type="button">もう一局指す</button>
+        <button class="victory-close" id="victory-close" type="button">盤面を見る</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     /* =========================================================
        将棋ひろば - game logic
@@ -285,7 +331,7 @@
 
     // ---------- 1. 設定 ----------
     const CONFIG = {
-      version: '1.0.0',
+      version: '1.2.0',
       files: ['９','８','７','６','５','４','３','２','１'],
       ranks: ['一','二','三','四','五','六','七','八','九'],
       handOrder: ['R', 'B', 'G', 'S', 'N', 'L', 'P'],
@@ -581,6 +627,12 @@
       render();
     }
 
+    function startNewGame() {
+      state = createInitialState(); undoStack = []; selection = null; legalTargets = []; pendingMove = null;
+      closeModal('promotion-modal');
+      render();
+    }
+
     // ---------- 5. 画面表示・操作 ----------
     const $ = id => document.getElementById(id);
 
@@ -667,8 +719,20 @@
       list.scrollTop = list.scrollHeight;
     }
 
+    function renderVictory() {
+      const overlay = $('victory-overlay');
+      if (state.gameOver) {
+        const winner = state.result.includes('先手') ? '先手' : '後手';
+        $('victory-title').textContent = `${winner}が勝ちました！`;
+        $('victory-message').textContent = state.result;
+        overlay.classList.add('show');
+      } else {
+        overlay.classList.remove('show');
+      }
+    }
+
     function render() {
-      renderBoard(); renderHand(PLAYERS.GOTE); renderHand(PLAYERS.SENTE); renderStatus(); renderMoves();
+      renderBoard(); renderHand(PLAYERS.GOTE); renderHand(PLAYERS.SENTE); renderStatus(); renderMoves(); renderVictory();
     }
 
     function onSquareClick(row, col) {
@@ -713,6 +777,8 @@
     $('version-label').textContent = CONFIG.version;
     $('undo-button').addEventListener('click', undoMove);
     $('reset-button').addEventListener('click', resetGame);
+    $('victory-restart').addEventListener('click', startNewGame);
+    $('victory-close').addEventListener('click', () => $('victory-overlay').classList.remove('show'));
     $('promote-yes').addEventListener('click', () => {
       if (pendingMove) commitBoardMove(pendingMove.from, pendingMove.to, true);
       closeModal('promotion-modal');
