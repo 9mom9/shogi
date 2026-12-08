@@ -249,7 +249,7 @@
         <div class="brand-mark" aria-hidden="true">将</div>
         <div><h1>将棋ひろば</h1><p>ひとつの画面で、気軽に本格対局。</p></div>
       </div>
-      <div class="version">バージョン <span id="version-label">2.0.0</span></div>
+      <div class="version">バージョン <span id="version-label">2.1.0</span></div>
     </div>
   </header>
 
@@ -393,7 +393,7 @@
 
     // ---------- 1. 設定 ----------
     const CONFIG = {
-      version: '2.0.0',
+      version: '2.1.0',
       files: ['９','８','７','６','５','４','３','２','１'],
       ranks: ['一','二','三','四','五','六','七','八','九'],
       handOrder: ['R', 'B', 'G', 'S', 'N', 'L', 'P'],
@@ -868,6 +868,8 @@
           : '\n対局中：相手の手番です。';
       } else if (onlineState.phase === 'finished' || state.gameOver) {
         message += '\n対局終了です。';
+      } else if (onlineState.phase === 'expired') {
+        message += '\nこの待機部屋は作成から5分が経過したため、期限切れになりました。\n同じ合言葉で新しい部屋を作成できます。';
       } else {
         message += '\n通信状態を確認しています。';
       }
@@ -923,6 +925,25 @@
     function applyOnlineRoomRow(row) {
       if (!onlineState.active || !row || row.id !== onlineState.roomId) return;
       onlineState.phase = row.status;
+
+      // 待機部屋が5分で期限切れになったら、画面を解放して同じ合言葉を再利用可能にする。
+      if (row.status === 'expired') {
+        const expiredChannel = onlineState.channel;
+        const client = supabaseClient;
+        onlineState.active = false;
+        onlineState.roomId = null;
+        onlineState.roomCode = '';
+        onlineState.mySide = null;
+        onlineState.phase = 'offline';
+        onlineState.channel = null;
+        onlineState.syncing = false;
+        if (client && expiredChannel) void client.removeChannel(expiredChannel);
+        resetBoardForOnlineRoom();
+        setOnlineMessage('この待機部屋は作成から5分が経過したため、期限切れになりました。\n同じ合言葉で新しい部屋を作成できます。', 'error');
+        refreshOnlinePanel();
+        return;
+      }
+
       const incoming = row.game_state;
       if (incoming && Array.isArray(incoming.board) && incoming.board.length === 9) {
         const incomingMoveNumber = Number(incoming.moveNumber || 0);
