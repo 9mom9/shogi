@@ -321,14 +321,15 @@ SOFTWARE.
       <aside class="side-column">
         <section class="side-panel panel cpu-panel">
           <h3>コンピュータ対戦</h3>
-          <p class="cpu-description">やねうら王miniと「つようら王11mini」の評価データで対局します。レベルは思考時間の目安です。</p>
+          <p class="cpu-description">やねうら王miniと「つようら王11mini」の評価データで対局します。レベルは1手あたりの思考時間の目安です。カスタムでは1〜30秒に調整できます。</p>
           <div class="cpu-settings">
             <div class="cpu-setting">
               <label for="cpu-level">CPUの強さ</label>
               <select class="online-select" id="cpu-level">
                 <option value="1">Lv.1 初級（短め）</option>
                 <option value="2" selected>Lv.2 中級（標準）</option>
-                <option value="3">Lv.3 上級（長め）</option>
+                <option value="3">Lv.3 上級（5秒）</option>
+                <option value="custom">カスタム</option>
               </select>
             </div>
             <div class="cpu-setting">
@@ -338,6 +339,11 @@ SOFTWARE.
                 <option value="gote">後手（上側）</option>
               </select>
             </div>
+          </div>
+          <div class="cpu-setting" id="cpu-custom-settings" hidden style="margin-top:10px;">
+            <label for="cpu-custom-time">1手の思考時間：<strong id="cpu-custom-time-label">10秒</strong></label>
+            <input class="online-input" id="cpu-custom-time" type="range" min="1" max="30" step="1" value="10" style="padding:0;">
+            <p class="cpu-description" style="margin:5px 0 0;">長くするほど強くなる傾向がありますが、CPUの応答も遅くなります。端末の性能によっては時間がかかります。</p>
           </div>
           <div class="cpu-actions">
             <button class="action-button primary wide" id="start-cpu-button" type="button">CPU対戦を始める</button>
@@ -513,6 +519,8 @@ SOFTWARE.
       active: false,
       humanSide: PLAYERS.SENTE,
       level: 2,
+      customMovetime: 10000,
+      newGamePending: true,
       thinking: false,
       executing: false,
       timer: null
@@ -703,6 +711,7 @@ SOFTWARE.
 'use strict';
 let engine = null;
 let initPhase = 'loading';
+let gameStarted = false;
 
 async function fetchBinary(url, label) {
   const response = await fetch(url);
@@ -760,7 +769,11 @@ self.onmessage = async function (event) {
       return;
     }
     try {
-      engine.postMessage('usinewgame');
+      // usinewgame は対局開始時だけ送る。毎手送ると置換表が消えて探索結果を再利用できない。
+      if (message.newGame || !gameStarted) {
+        engine.postMessage('usinewgame');
+        gameStarted = true;
+      }
       const moves = Array.isArray(message.moves) ? message.moves : [];
       engine.postMessage('position startpos' + (moves.length ? ' moves ' + moves.join(' ') : ''));
       engine.postMessage('go movetime ' + Math.max(300, Number(message.movetime) || 1200));
@@ -794,6 +807,7 @@ self.onmessage = async function (event) {
       $('stop-cpu-button').hidden = true;
       $('cpu-level').disabled = false;
       $('cpu-human-side').disabled = false;
+      $('cpu-custom-time').disabled = false;
       $('create-room-button').disabled = false;
       $('join-room-button').disabled = false;
       const detail = error && error.message ? error.message : String(error);
@@ -937,9 +951,11 @@ self.onmessage = async function (event) {
         $('cpu-status').textContent = 'CPUが考えています…';
         cpuEngine.worker.postMessage({
           type: 'think',
+          newGame: cpuState.newGamePending,
           moves: state.usiMoves || [],
-          movetime: thinkingTimes[cpuState.level] || thinkingTimes[2]
+          movetime: cpuState.level === 'custom' ? cpuState.customMovetime : (thinkingTimes[cpuState.level] || thinkingTimes[2])
         });
+        cpuState.newGamePending = false;
       }).catch(failCpuGame);
     }
 
@@ -953,14 +969,16 @@ self.onmessage = async function (event) {
       if (cpuState.timer) window.clearTimeout(cpuState.timer);
       cpuState.active = true;
       cpuState.humanSide = $('cpu-human-side').value;
-      cpuState.level = Number($('cpu-level').value) || 2;
+      cpuState.level = $('cpu-level').value === 'custom' ? 'custom' : (Number($('cpu-level').value) || 2);
+      cpuState.customMovetime = Math.max(1000, Math.min(30000, Number($('cpu-custom-time').value) * 1000 || 10000));
+      cpuState.newGamePending = true;
       cpuState.thinking = false;
       cpuState.executing = false;
       state = createInitialState();
       undoStack = [];
       selection = null; legalTargets = []; pendingMove = null;
       closeModal('promotion-modal');
-      $('cpu-status').textContent = `Lv.${cpuState.level}で対局中。あなたは${playerName(cpuState.humanSide)}です。`;
+      $('cpu-status').textContent = `${cpuState.level === 'custom' ? 'カスタム（1手' + (cpuState.customMovetime / 1000) + '秒）' : 'Lv.' + cpuState.level}で対局中。あなたは${playerName(cpuState.humanSide)}です。`;
       $('cpu-status').classList.add('good');
       $('create-room-button').disabled = true;
       $('join-room-button').disabled = true;
@@ -968,6 +986,7 @@ self.onmessage = async function (event) {
       $('stop-cpu-button').hidden = false;
       $('cpu-level').disabled = true;
       $('cpu-human-side').disabled = true;
+      $('cpu-custom-time').disabled = true;
       render();
       scheduleCpuTurn();
     }
@@ -983,6 +1002,7 @@ self.onmessage = async function (event) {
       $('stop-cpu-button').hidden = true;
       $('cpu-level').disabled = false;
       $('cpu-human-side').disabled = false;
+      $('cpu-custom-time').disabled = false;
       $('cpu-status').textContent = 'CPU対戦を終了しました。';
       $('cpu-status').classList.remove('good');
       $('create-room-button').disabled = false;
@@ -1564,6 +1584,12 @@ self.onmessage = async function (event) {
     $('join-room-button').addEventListener('click', joinOnlineRoom);
     $('copy-room-code-button').addEventListener('click', copyOnlineRoomCode);
     $('disconnect-room-button').addEventListener('click', disconnectOnlineRoom);
+    $('cpu-level').addEventListener('change', () => {
+      $('cpu-custom-settings').hidden = $('cpu-level').value !== 'custom';
+    });
+    $('cpu-custom-time').addEventListener('input', () => {
+      $('cpu-custom-time-label').textContent = $('cpu-custom-time').value + '秒';
+    });
     $('start-cpu-button').addEventListener('click', startCpuGame);
     $('stop-cpu-button').addEventListener('click', stopCpuGame);
     ['promotion-modal', 'info-modal'].forEach(id => {
