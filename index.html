@@ -187,6 +187,57 @@ SOFTWARE.
     .modal-actions.single { grid-template-columns: 1fr; }
 
 
+    /* ---------- 初期局面カスタム編集 ---------- */
+    .setup-modal-shell {
+      width: min(100%, 1080px); max-height: 94vh; overflow: auto;
+      padding: 18px; background: #fff; border-radius: 18px;
+      box-shadow: 0 20px 70px rgba(0,0,0,.25);
+    }
+    .setup-modal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .setup-modal-head h2 { margin:0 0 5px; font-size:20px; }
+    .setup-modal-head p { margin:0; color:var(--muted); font-size:12px; line-height:1.6; }
+    .setup-layout { display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(290px, .9fr); gap:18px; align-items:start; }
+    .setup-board-frame { padding:8px; }
+    .setup-board { cursor:crosshair; }
+    .setup-board .square { min-height:0; }
+    .setup-tools { display:grid; gap:12px; }
+    .setup-tool-card { padding:12px; border:1px solid #e6ebe5; border-radius:12px; background:#fbfcfa; }
+    .setup-tool-card h3 { margin:0 0 9px; font-size:13px; }
+    .setup-presets { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .setup-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .setup-field label { display:block; margin:0 0 4px; color:#536359; font-size:11px; font-weight:750; }
+    .setup-field select { width:100%; min-height:38px; padding:7px 8px; border:1px solid #dce3dc; border-radius:9px; background:#fff; color:var(--ink); }
+    .setup-check-row { display:flex; align-items:center; gap:8px; margin-top:9px; font-size:12px; color:#536359; }
+    .setup-check-row input { width:17px; height:17px; }
+    .setup-erase-active { background:#fff0ed !important; border-color:#d98b80 !important; color:#8b2f27 !important; }
+    .setup-hand-section + .setup-hand-section { margin-top:10px; padding-top:10px; border-top:1px solid #e5e9e3; }
+    .setup-hand-title { margin:0 0 7px; font-size:12px; font-weight:800; }
+    .setup-hand-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; }
+    .setup-hand-item { display:grid; grid-template-columns:26px 1fr auto 26px; gap:4px; align-items:center; padding:5px; border:1px solid #e3e8e1; border-radius:9px; background:#fff; }
+    .setup-hand-item span { text-align:center; font-weight:800; font-size:13px; }
+    .setup-hand-item strong { min-width:15px; text-align:center; font-size:12px; font-variant-numeric:tabular-nums; }
+    .setup-hand-item button { min-width:25px; height:27px; padding:0; border:1px solid #dce3dc; border-radius:7px; background:#f7f9f6; cursor:pointer; font-weight:800; }
+    .setup-hand-item button:disabled { opacity:.35; cursor:default; }
+    .setup-turn-row { display:flex; align-items:center; gap:9px; }
+    .setup-turn-row label { font-size:12px; font-weight:750; color:#536359; }
+    .setup-turn-row select { flex:1; min-height:38px; padding:7px 8px; border:1px solid #dce3dc; border-radius:9px; background:#fff; }
+    .setup-modal-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:14px; }
+    .setup-hint { margin:8px 0 0; color:var(--muted); font-size:11px; line-height:1.6; }
+    .setup-summary { margin:8px 0 0; color:var(--muted); font-size:11px; line-height:1.55; }
+    @media (max-width: 740px) {
+      .setup-modal-shell { padding:12px; }
+      .setup-layout { grid-template-columns:1fr; }
+      .setup-board-frame { max-width:620px; margin:0 auto; width:100%; }
+      .setup-hand-grid { grid-template-columns:repeat(4, minmax(0,1fr)); }
+    }
+    @media (max-width: 420px) {
+      .setup-modal-backdrop { padding:6px; }
+      .setup-modal-shell { max-height:96vh; border-radius:12px; }
+      .setup-hand-grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+      .setup-presets, .setup-modal-actions { grid-template-columns:1fr 1fr; }
+    }
+
+
     /* ---------- 対局終了表示：文字を大きく、シンプルに ---------- */
     .victory-overlay {
       position: fixed; inset: 0; z-index: 50; display: none;
@@ -319,6 +370,13 @@ SOFTWARE.
       </section>
 
       <aside class="side-column">
+        <section class="side-panel panel">
+          <h3>初期局面</h3>
+          <p class="cpu-description">対局を始める前に、盤上の駒・成り・持ち駒を設定できます。設定した局面はCPU対戦と通信対局で使えます。</p>
+          <button class="action-button primary wide" id="open-setup-button" type="button">盤面・持ち駒をカスタム</button>
+          <button class="action-button wide" id="normal-setup-button" type="button">通常の初期配置に戻す</button>
+          <p class="setup-summary" id="setup-summary">通常の初期配置を使用します。</p>
+        </section>
         <section class="side-panel panel cpu-panel">
           <h3>コンピュータ対戦</h3>
           <p class="cpu-description">やねうら王miniと「つようら王11mini」の評価データで対局します。レベルは1手あたりの思考時間の目安です。カスタムでは1〜30秒に調整できます。</p>
@@ -401,6 +459,56 @@ SOFTWARE.
     <p class="footer-note">将棋ひろば · ローカル対局と通信対局に対応</p>
   </main>
 
+  <div class="modal-backdrop setup-modal-backdrop" id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="setup-modal-shell">
+      <div class="setup-modal-head">
+        <div>
+          <h2 id="setup-title">初期局面をカスタム</h2>
+          <p>駒を選んで盤面をタップすると配置できます。消しゴムで駒を取り除けます。設定した局面は対局開始時に使われます。</p>
+        </div>
+        <button class="action-button" id="setup-close-x" type="button" aria-label="閉じる">閉じる</button>
+      </div>
+      <div class="setup-layout">
+        <div class="board-frame setup-board-frame">
+          <div class="board setup-board" id="setup-board" role="group" aria-label="初期局面編集用将棋盤"></div>
+          <div class="board-help" style="color:#fff">選んだ駒を置くマスをタップ</div>
+        </div>
+        <div class="setup-tools">
+          <section class="setup-tool-card">
+            <h3>かんたん設定</h3>
+            <div class="setup-presets">
+              <button class="action-button" id="setup-preset-normal" type="button">通常の初期配置</button>
+              <button class="action-button" id="setup-preset-empty" type="button">盤上を空にする</button>
+            </div>
+            <p class="setup-hint">「通常の初期配置」はいつでも一押しで元に戻せます。「盤上を空にする」は駒を一つずつ並べたいときに使います。</p>
+          </section>
+          <section class="setup-tool-card">
+            <h3>盤上に置く駒</h3>
+            <div class="setup-fields">
+              <div class="setup-field"><label for="setup-owner">駒の側</label><select id="setup-owner"><option value="sente">先手</option><option value="gote">後手</option></select></div>
+              <div class="setup-field"><label for="setup-type">駒の種類</label><select id="setup-type"><option value="K">玉</option><option value="R">飛車</option><option value="B">角</option><option value="G">金</option><option value="S">銀</option><option value="N">桂</option><option value="L">香</option><option value="P" selected>歩</option></select></div>
+            </div>
+            <label class="setup-check-row"><input type="checkbox" id="setup-promoted"> 成駒として置く（成銀・成桂・成香・と金・龍・馬）</label>
+            <button class="action-button wide" id="setup-erase-toggle" type="button">消しゴム：OFF</button>
+          </section>
+          <section class="setup-tool-card">
+            <h3>持ち駒の枚数</h3>
+            <div class="setup-hand-section"><p class="setup-hand-title">先手</p><div class="setup-hand-grid" id="setup-sente-hands"></div></div>
+            <div class="setup-hand-section"><p class="setup-hand-title">後手</p><div class="setup-hand-grid" id="setup-gote-hands"></div></div>
+            <p class="setup-hint">＋／−で枚数を変更できます。玉は持ち駒にできません。</p>
+          </section>
+          <section class="setup-tool-card">
+            <div class="setup-turn-row"><label for="setup-current-player">最初に指す側</label><select id="setup-current-player"><option value="sente">先手</option><option value="gote">後手</option></select></div>
+          </section>
+        </div>
+      </div>
+      <div class="setup-modal-actions">
+        <button class="action-button" id="setup-cancel-button" type="button">キャンセル</button>
+        <button class="action-button primary" id="setup-apply-button" type="button">この初期局面を使う</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="promotion-modal" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
     <div class="modal">
       <h2 id="promotion-title">成りますか？</h2>
@@ -459,7 +567,11 @@ SOFTWARE.
       phase: 'offline',
       channel: null,
       syncing: false,
-      applyingRemote: false
+      applyingRemote: false,
+      isCreator: false,
+      pendingInitialState: null,
+      initialSetupPublishing: false,
+      initialSetupSent: false
     };
 
     // ---------- 1. 設定 ----------
@@ -504,7 +616,8 @@ SOFTWARE.
         moveNumber: 0,
         gameOver: false,
         result: '',
-        lastMove: null
+        lastMove: null,
+        setupRevision: 0
       };
     }
 
@@ -520,6 +633,7 @@ SOFTWARE.
       humanSide: PLAYERS.SENTE,
       level: 2,
       customMovetime: 10000,
+      startSfen: '',
       newGamePending: true,
       thinking: false,
       executing: false,
@@ -536,8 +650,192 @@ SOFTWARE.
         moveNumber: source.moveNumber,
         gameOver: source.gameOver,
         result: source.result,
-        lastMove: source.lastMove ? JSON.parse(JSON.stringify(source.lastMove)) : null
+        lastMove: source.lastMove ? JSON.parse(JSON.stringify(source.lastMove)) : null,
+        setupRevision: Number(source.setupRevision || 0)
       };
+    }
+
+
+    // ---------- 初期局面カスタム設定 ----------
+    let setupPosition = createInitialState();
+    let setupIsCustom = false;
+    let setupDraft = null;
+    let setupEraseMode = false;
+
+    function createStateFromSetup(position) {
+      const next = createInitialState();
+      next.board = position.board.map(row => row.map(piece => piece ? { ...piece } : null));
+      next.hands = { sente: { ...(position.hands?.sente || {}) }, gote: { ...(position.hands?.gote || {}) } };
+      next.currentPlayer = position.currentPlayer === PLAYERS.GOTE ? PLAYERS.GOTE : PLAYERS.SENTE;
+      next.setupRevision = Number(position.setupRevision || 0);
+      return next;
+    }
+
+    function createSfen(position) {
+      const ranks = position.board.map(row => {
+        let line = '';
+        let empty = 0;
+        for (let col = 0; col < 9; col++) {
+          const piece = row[col];
+          if (!piece) { empty++; continue; }
+          if (empty) { line += String(empty); empty = 0; }
+          let letter = piece.type;
+          if (piece.owner === PLAYERS.GOTE) letter = letter.toLowerCase();
+          if (piece.promoted) line += '+';
+          line += letter;
+        }
+        if (empty) line += String(empty);
+        return line || '9';
+      }).join('/');
+      let handText = '';
+      for (const owner of [PLAYERS.SENTE, PLAYERS.GOTE]) {
+        for (const type of CONFIG.handOrder) {
+          const count = Math.max(0, Number(position.hands?.[owner]?.[type] || 0));
+          if (!count) continue;
+          const letter = owner === PLAYERS.SENTE ? type : type.toLowerCase();
+          handText += (count > 1 ? String(count) : '') + letter;
+        }
+      }
+      return `${ranks} ${position.currentPlayer === PLAYERS.GOTE ? 'w' : 'b'} ${handText || '-'} 1`;
+    }
+
+    function validateSetupPosition(position) {
+      const totals = { K: 0, R: 0, B: 0, G: 0, S: 0, N: 0, L: 0, P: 0 };
+      const kings = { sente: 0, gote: 0 };
+      const maximum = { K: 2, R: 2, B: 2, G: 4, S: 4, N: 4, L: 4, P: 18 };
+      for (let row = 0; row < 9; row++) {
+        for (let col = 0; col < 9; col++) {
+          const piece = position.board[row][col];
+          if (!piece) continue;
+          if (!Object.prototype.hasOwnProperty.call(totals, piece.type) || ![PLAYERS.SENTE, PLAYERS.GOTE].includes(piece.owner)) {
+            return '盤上に読み取れない駒があります。';
+          }
+          if (piece.promoted && ['K', 'G'].includes(piece.type)) return '玉と金は成駒にできません。';
+          totals[piece.type]++;
+          if (piece.type === 'K') kings[piece.owner]++;
+        }
+      }
+      for (const owner of [PLAYERS.SENTE, PLAYERS.GOTE]) {
+        for (const type of CONFIG.handOrder) {
+          const count = Number(position.hands?.[owner]?.[type] || 0);
+          if (!Number.isInteger(count) || count < 0) return '持ち駒の枚数が正しくありません。';
+          totals[type] += count;
+        }
+      }
+      if (kings.sente !== 1 || kings.gote !== 1) return '先手・後手の玉を、それぞれ盤上に1枚ずつ置いてください。';
+      for (const [type, count] of Object.entries(totals)) {
+        if (count > maximum[type]) return `${CONFIG.names[type]}の合計が多すぎます。盤上と持ち駒を合わせて最大${maximum[type]}枚です。`;
+      }
+      return '';
+    }
+
+    function renderSetupBoard() {
+      const element = $('setup-board');
+      if (!element || !setupDraft) return;
+      element.innerHTML = '';
+      for (let row = 0; row < 9; row++) for (let col = 0; col < 9; col++) {
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'square';
+        cell.dataset.row = String(row);
+        cell.dataset.col = String(col);
+        cell.setAttribute('aria-label', `${squareText(row, col)}のマスに駒を置く`);
+        const piece = setupDraft.board[row][col];
+        if (piece) {
+          const span = document.createElement('span');
+          span.className = `piece${piece.owner === PLAYERS.GOTE ? ' gote' : ''}${piece.promoted ? ' promoted' : ''}${piece.type === 'K' ? ' king' : ''}`;
+          span.textContent = pieceText(piece);
+          cell.appendChild(span);
+        }
+        element.appendChild(cell);
+      }
+    }
+
+    function renderSetupHands() {
+      if (!setupDraft) return;
+      for (const owner of [PLAYERS.SENTE, PLAYERS.GOTE]) {
+        const container = $(owner === PLAYERS.SENTE ? 'setup-sente-hands' : 'setup-gote-hands');
+        container.innerHTML = '';
+        for (const type of CONFIG.handOrder) {
+          const count = Number(setupDraft.hands[owner][type] || 0);
+          const item = document.createElement('div');
+          item.className = 'setup-hand-item';
+          const minus = document.createElement('button');
+          minus.type = 'button'; minus.textContent = '−'; minus.disabled = count <= 0;
+          minus.dataset.setupHandOwner = owner; minus.dataset.setupHandType = type; minus.dataset.setupHandDelta = '-1';
+          const label = document.createElement('span'); label.textContent = CONFIG.names[type];
+          const value = document.createElement('strong'); value.textContent = String(count);
+          const plus = document.createElement('button');
+          plus.type = 'button'; plus.textContent = '+';
+          plus.dataset.setupHandOwner = owner; plus.dataset.setupHandType = type; plus.dataset.setupHandDelta = '1';
+          item.append(minus, label, plus);
+          item.appendChild(value);
+          // 表示順を「− 駒名 枚数 ＋」に揃える。
+          item.insertBefore(value, plus);
+          container.appendChild(item);
+        }
+      }
+    }
+
+    function openSetupEditor() {
+      if (cpuState.active || onlineState.active) return;
+      setupDraft = createStateFromSetup(setupPosition);
+      setupEraseMode = false;
+      $('setup-owner').value = PLAYERS.SENTE;
+      $('setup-type').value = 'P';
+      $('setup-promoted').checked = false;
+      $('setup-promoted').disabled = false;
+      $('setup-erase-toggle').classList.remove('setup-erase-active');
+      $('setup-erase-toggle').textContent = '消しゴム：OFF';
+      $('setup-current-player').value = setupDraft.currentPlayer;
+      renderSetupBoard();
+      renderSetupHands();
+      openModal('setup-modal');
+    }
+
+    function applySetupPreset(kind) {
+      if (!setupDraft) return;
+      if (kind === 'normal') {
+        setupDraft = createInitialState();
+      } else if (kind === 'empty') {
+        setupDraft = createInitialState();
+        setupDraft.board = Array.from({ length: 9 }, () => Array(9).fill(null));
+        setupDraft.hands = { sente: {}, gote: {} };
+      }
+      $('setup-current-player').value = setupDraft.currentPlayer;
+      renderSetupBoard();
+      renderSetupHands();
+    }
+
+    function applySetupToGame() {
+      if (!setupDraft) return;
+      setupDraft.currentPlayer = $('setup-current-player').value;
+      const problem = validateSetupPosition(setupDraft);
+      if (problem) { window.alert(problem); return; }
+      setupPosition = createStateFromSetup(setupDraft);
+      setupIsCustom = $('setup-current-player').value !== PLAYERS.SENTE ||
+        JSON.stringify(setupPosition.board) !== JSON.stringify(createInitialBoard()) ||
+        Object.keys(setupPosition.hands.sente).length > 0 || Object.keys(setupPosition.hands.gote).length > 0;
+      setupPosition.setupRevision = setupIsCustom ? 1 : 0;
+      state = createStateFromSetup(setupPosition);
+      undoStack = [];
+      selection = null; legalTargets = []; pendingMove = null;
+      closeModal('setup-modal');
+      $('setup-summary').textContent = setupIsCustom
+        ? 'カスタム初期局面を設定済みです。CPU対戦・通信対局の開始時に使われます。'
+        : '通常の初期配置を使用します。';
+      render();
+    }
+
+    function useNormalSetup() {
+      if (cpuState.active || onlineState.active) return;
+      setupPosition = createInitialState();
+      setupIsCustom = false;
+      state = createStateFromSetup(setupPosition);
+      undoStack = [];
+      selection = null; legalTargets = []; pendingMove = null;
+      $('setup-summary').textContent = '通常の初期配置を使用します。';
+      render();
     }
 
     // ---------- 3. 将棋ルール ----------
@@ -775,7 +1073,8 @@ self.onmessage = async function (event) {
         gameStarted = true;
       }
       const moves = Array.isArray(message.moves) ? message.moves : [];
-      engine.postMessage('position startpos' + (moves.length ? ' moves ' + moves.join(' ') : ''));
+      const basePosition = message.sfen ? 'position sfen ' + message.sfen : 'position startpos';
+      engine.postMessage(basePosition + (moves.length ? ' moves ' + moves.join(' ') : ''));
       engine.postMessage('go movetime ' + Math.max(300, Number(message.movetime) || 1200));
     } catch (error) {
       self.postMessage({ type: 'error', message: String((error && error.stack) || error) });
@@ -952,6 +1251,7 @@ self.onmessage = async function (event) {
         cpuEngine.worker.postMessage({
           type: 'think',
           newGame: cpuState.newGamePending,
+          sfen: cpuState.startSfen || createSfen(setupPosition),
           moves: state.usiMoves || [],
           movetime: cpuState.level === 'custom' ? cpuState.customMovetime : (thinkingTimes[cpuState.level] || thinkingTimes[2])
         });
@@ -972,9 +1272,10 @@ self.onmessage = async function (event) {
       cpuState.level = $('cpu-level').value === 'custom' ? 'custom' : (Number($('cpu-level').value) || 2);
       cpuState.customMovetime = Math.max(1000, Math.min(30000, Number($('cpu-custom-time').value) * 1000 || 10000));
       cpuState.newGamePending = true;
+      cpuState.startSfen = createSfen(setupPosition);
       cpuState.thinking = false;
       cpuState.executing = false;
-      state = createInitialState();
+      state = createStateFromSetup(setupPosition);
       undoStack = [];
       selection = null; legalTargets = []; pendingMove = null;
       closeModal('promotion-modal');
@@ -1100,13 +1401,13 @@ self.onmessage = async function (event) {
       if (onlineState.active) { window.alert('通信対局中は「最初から」は使えません。'); return; }
       if (state.moveLog.length && !window.confirm('最初からやり直しますか？ 現在の対局は消えます。')) return;
       if (cpuState.active) { startCpuGame(true); return; }
-      state = createInitialState(); undoStack = []; selection = null; legalTargets = []; pendingMove = null;
+      state = createStateFromSetup(setupPosition); undoStack = []; selection = null; legalTargets = []; pendingMove = null;
       closeModal('promotion-modal');
       render();
     }
 
     function startNewGame() {
-      state = createInitialState(); undoStack = []; selection = null; legalTargets = []; pendingMove = null;
+      state = createStateFromSetup(setupPosition); undoStack = []; selection = null; legalTargets = []; pendingMove = null;
       closeModal('promotion-modal');
       render();
     }
@@ -1195,6 +1496,8 @@ self.onmessage = async function (event) {
       $('reset-button').disabled = onlineState.active;
       $('start-cpu-button').disabled = onlineState.active || cpuState.active;
       $('stop-cpu-button').disabled = onlineState.active || !cpuState.active;
+      $('open-setup-button').disabled = onlineState.active || cpuState.active;
+      $('normal-setup-button').disabled = onlineState.active || cpuState.active;
     }
 
     function renderMoves() {
@@ -1298,8 +1601,8 @@ self.onmessage = async function (event) {
       setOnlineMessage(message, onlineState.phase === 'playing' ? 'good' : '');
     }
 
-    function resetBoardForOnlineRoom() {
-      state = createInitialState();
+    function resetBoardForOnlineRoom(position = null) {
+      state = position ? cloneState(position) : createStateFromSetup(setupPosition);
       undoStack = [];
       selection = null;
       legalTargets = [];
@@ -1308,7 +1611,7 @@ self.onmessage = async function (event) {
       render();
     }
 
-    async function openOnlineRoom(roomId, roomCode, mySide) {
+    async function openOnlineRoom(roomId, roomCode, mySide, options = {}) {
       const client = getSupabaseClient();
       onlineState.active = true;
       onlineState.roomId = roomId;
@@ -1316,7 +1619,12 @@ self.onmessage = async function (event) {
       onlineState.mySide = mySide;
       onlineState.phase = 'waiting';
       onlineState.syncing = false;
-      resetBoardForOnlineRoom();
+      onlineState.isCreator = !!options.isCreator;
+      onlineState.pendingInitialState = options.initialState ? cloneState(options.initialState) : null;
+      onlineState.initialSetupPublishing = false;
+      onlineState.initialSetupSent = false;
+      if (onlineState.pendingInitialState) onlineState.pendingInitialState.setupRevision = 1;
+      resetBoardForOnlineRoom(onlineState.pendingInitialState);
       refreshOnlinePanel();
 
       if (onlineState.channel) {
@@ -1358,6 +1666,10 @@ self.onmessage = async function (event) {
         onlineState.phase = 'offline';
         onlineState.channel = null;
         onlineState.syncing = false;
+        onlineState.isCreator = false;
+        onlineState.pendingInitialState = null;
+        onlineState.initialSetupPublishing = false;
+        onlineState.initialSetupSent = false;
         if (client && expiredChannel) void client.removeChannel(expiredChannel);
         resetBoardForOnlineRoom();
         setOnlineMessage('この待機部屋は作成から5分が経過したため、期限切れになりました。\n同じ合言葉で新しい部屋を作成できます。', 'error');
@@ -1368,7 +1680,8 @@ self.onmessage = async function (event) {
       const incoming = row.game_state;
       if (incoming && Array.isArray(incoming.board) && incoming.board.length === 9) {
         const incomingMoveNumber = Number(incoming.moveNumber || 0);
-        if (incomingMoveNumber > Number(state.moveNumber || 0)) {
+        const incomingSetupRevision = Number(incoming.setupRevision || 0);
+        if (incomingMoveNumber > Number(state.moveNumber || 0) || incomingSetupRevision > Number(state.setupRevision || 0)) {
           onlineState.applyingRemote = true;
           state = {
             board: incoming.board,
@@ -1379,7 +1692,8 @@ self.onmessage = async function (event) {
             moveNumber: incomingMoveNumber,
             gameOver: !!incoming.gameOver,
             result: incoming.result || '',
-            lastMove: incoming.lastMove || null
+            lastMove: incoming.lastMove || null,
+            setupRevision: incomingSetupRevision
           };
           undoStack = [];
           selection = null;
@@ -1392,6 +1706,42 @@ self.onmessage = async function (event) {
       refreshOnlinePanel();
       renderStatus();
       renderVictory();
+      if (row.status === 'playing' && onlineState.isCreator && onlineState.pendingInitialState && !onlineState.initialSetupSent && !onlineState.initialSetupPublishing) {
+        onlineState.phase = 'setup_sync';
+        refreshOnlinePanel();
+        renderStatus();
+        void publishInitialOnlineSetup();
+      }
+    }
+
+    async function publishInitialOnlineSetup() {
+      if (!onlineState.active || !onlineState.pendingInitialState || onlineState.initialSetupPublishing || onlineState.initialSetupSent) return;
+      onlineState.initialSetupPublishing = true;
+      const initial = cloneState(onlineState.pendingInitialState);
+      initial.setupRevision = 1;
+      const payload = {
+        board: initial.board, hands: initial.hands, currentPlayer: initial.currentPlayer,
+        moveLog: [], usiMoves: [], moveNumber: 0, gameOver: false, result: '', lastMove: null, setupRevision: 1
+      };
+      try {
+        const client = getSupabaseClient();
+        const { error } = await client.rpc('update_shogi_game', {
+          p_room_id: onlineState.roomId, p_game_state: payload,
+          p_next_turn: initial.currentPlayer, p_status: 'playing', p_winner: null
+        });
+        if (error) throw error;
+        state = cloneState(initial);
+        onlineState.initialSetupSent = true;
+        onlineState.pendingInitialState = null;
+        onlineState.phase = 'playing';
+        setOnlineMessage(`部屋：${onlineState.roomCode}\n初期局面を相手に共有しました。あなたは${playerName(onlineState.mySide)}です。`, 'good');
+        render();
+      } catch (error) {
+        const detail = error && error.message ? error.message : String(error);
+        setOnlineMessage(`カスタム初期局面をサーバーに共有できませんでした。\n${detail}\n通常配置で部屋を作り直すか、Supabase側の update_shogi_game 関数の権限を確認してください。`, 'error');
+      } finally {
+        onlineState.initialSetupPublishing = false;
+      }
     }
 
     async function publishOnlineState(movingPlayer) {
@@ -1407,7 +1757,8 @@ self.onmessage = async function (event) {
         moveNumber: state.moveNumber,
         gameOver: state.gameOver,
         result: state.result,
-        lastMove: state.lastMove
+        lastMove: state.lastMove,
+        setupRevision: Number(state.setupRevision || 0)
       };
       try {
         const client = getSupabaseClient();
@@ -1454,7 +1805,9 @@ self.onmessage = async function (event) {
           p_host_side: side
         });
         if (error) throw error;
-        await openOnlineRoom(data.room_id, code.toLowerCase(), data.player_side);
+        const initialState = setupIsCustom ? createStateFromSetup(setupPosition) : null;
+        if (initialState) initialState.setupRevision = 1;
+        await openOnlineRoom(data.room_id, code.toLowerCase(), data.player_side, { isCreator: true, initialState });
       } catch (error) {
         const message = error && error.message ? error.message : String(error);
         setOnlineMessage(`部屋を作れませんでした。\n${message}`, 'error');
@@ -1482,7 +1835,7 @@ self.onmessage = async function (event) {
           p_room_code: code
         });
         if (error) throw error;
-        await openOnlineRoom(data.room_id, code.toLowerCase(), data.player_side);
+        await openOnlineRoom(data.room_id, code.toLowerCase(), data.player_side, { isCreator: false });
       } catch (error) {
         const message = error && error.message ? error.message : String(error);
         setOnlineMessage(`部屋に参加できませんでした。\n${message}`, 'error');
@@ -1506,6 +1859,10 @@ self.onmessage = async function (event) {
       onlineState.phase = 'offline';
       onlineState.channel = null;
       onlineState.syncing = false;
+      onlineState.isCreator = false;
+      onlineState.pendingInitialState = null;
+      onlineState.initialSetupPublishing = false;
+      onlineState.initialSetupSent = false;
       resetBoardForOnlineRoom();
       setOnlineMessage('通信を終了しました。部屋のデータはサーバーに残っています。');
       refreshOnlinePanel();
@@ -1561,6 +1918,49 @@ self.onmessage = async function (event) {
     function closeModal(id) { $(id).classList.remove('open'); }
 
     // ---------- 6. イベント登録 ----------
+    $('open-setup-button').addEventListener('click', openSetupEditor);
+    $('normal-setup-button').addEventListener('click', useNormalSetup);
+    $('setup-close-x').addEventListener('click', () => closeModal('setup-modal'));
+    $('setup-cancel-button').addEventListener('click', () => closeModal('setup-modal'));
+    $('setup-apply-button').addEventListener('click', applySetupToGame);
+    $('setup-preset-normal').addEventListener('click', () => applySetupPreset('normal'));
+    $('setup-preset-empty').addEventListener('click', () => applySetupPreset('empty'));
+    $('setup-erase-toggle').addEventListener('click', () => {
+      setupEraseMode = !setupEraseMode;
+      $('setup-erase-toggle').textContent = `消しゴム：${setupEraseMode ? 'ON' : 'OFF'}`;
+      $('setup-erase-toggle').classList.toggle('setup-erase-active', setupEraseMode);
+    });
+    $('setup-type').addEventListener('change', () => {
+      if (['K', 'G'].includes($('setup-type').value)) $('setup-promoted').checked = false;
+      $('setup-promoted').disabled = ['K', 'G'].includes($('setup-type').value);
+    });
+    $('setup-board').addEventListener('click', event => {
+      const cell = event.target.closest('button[data-row][data-col]');
+      if (!cell || !setupDraft) return;
+      const row = Number(cell.dataset.row), col = Number(cell.dataset.col);
+      if (!inside(row, col)) return;
+      if (setupEraseMode) setupDraft.board[row][col] = null;
+      else {
+        const type = $('setup-type').value;
+        const promoted = $('setup-promoted').checked && !['K', 'G'].includes(type);
+        setupDraft.board[row][col] = makePiece(type, $('setup-owner').value, promoted);
+      }
+      renderSetupBoard();
+    });
+    $('setup-sente-hands').addEventListener('click', event => adjustSetupHand(event));
+    $('setup-gote-hands').addEventListener('click', event => adjustSetupHand(event));
+    function adjustSetupHand(event) {
+      const button = event.target.closest('button[data-setup-hand-owner]');
+      if (!button || !setupDraft) return;
+      const owner = button.dataset.setupHandOwner;
+      const type = button.dataset.setupHandType;
+      const delta = Number(button.dataset.setupHandDelta);
+      const next = Math.max(0, Number(setupDraft.hands[owner][type] || 0) + delta);
+      if (next === 0) delete setupDraft.hands[owner][type];
+      else setupDraft.hands[owner][type] = next;
+      renderSetupHands();
+    }
+    $('setup-modal').addEventListener('click', event => { if (event.target === $('setup-modal')) closeModal('setup-modal'); });
     $('version-label').textContent = CONFIG.version;
     $('undo-button').addEventListener('click', undoMove);
     $('reset-button').addEventListener('click', resetGame);
@@ -1596,10 +1996,11 @@ self.onmessage = async function (event) {
       $(id).addEventListener('click', event => { if (event.target === $(id)) closeModal(id); });
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { closeModal('promotion-modal'); closeModal('info-modal'); }
+      if (event.key === 'Escape') { closeModal('promotion-modal'); closeModal('info-modal'); closeModal('setup-modal'); }
     });
 
     // 初期表示
+    state = createStateFromSetup(setupPosition);
     render();
   </script>
 </body>
