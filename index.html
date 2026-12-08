@@ -495,7 +495,7 @@ SOFTWARE.
             <h3>持ち駒の枚数</h3>
             <div class="setup-hand-section"><p class="setup-hand-title">先手</p><div class="setup-hand-grid" id="setup-sente-hands"></div></div>
             <div class="setup-hand-section"><p class="setup-hand-title">後手</p><div class="setup-hand-grid" id="setup-gote-hands"></div></div>
-            <p class="setup-hint">＋／−で枚数を変更できます。玉は持ち駒にできません。</p>
+            <p class="setup-hint">＋／−で枚数を変更できます。玉は先手・後手それぞれ盤上に1枚必要です。ほかの駒数は自由です。CPU対戦では通常枚数を超えると警告します。</p>
           </section>
           <section class="setup-tool-card">
             <div class="setup-turn-row"><label for="setup-current-player">最初に指す側</label><select id="setup-current-player"><option value="sente">先手</option><option value="gote">後手</option></select></div>
@@ -700,33 +700,53 @@ SOFTWARE.
     }
 
     function validateSetupPosition(position) {
-      const totals = { K: 0, R: 0, B: 0, G: 0, S: 0, N: 0, L: 0, P: 0 };
+      const validTypes = new Set(['K', 'R', 'B', 'G', 'S', 'N', 'L', 'P']);
       const kings = { sente: 0, gote: 0 };
-      const maximum = { K: 2, R: 2, B: 2, G: 4, S: 4, N: 4, L: 4, P: 18 };
       for (let row = 0; row < 9; row++) {
         for (let col = 0; col < 9; col++) {
           const piece = position.board[row][col];
           if (!piece) continue;
-          if (!Object.prototype.hasOwnProperty.call(totals, piece.type) || ![PLAYERS.SENTE, PLAYERS.GOTE].includes(piece.owner)) {
+          if (!validTypes.has(piece.type) || ![PLAYERS.SENTE, PLAYERS.GOTE].includes(piece.owner)) {
             return '盤上に読み取れない駒があります。';
           }
           if (piece.promoted && ['K', 'G'].includes(piece.type)) return '玉と金は成駒にできません。';
-          totals[piece.type]++;
           if (piece.type === 'K') kings[piece.owner]++;
         }
       }
       for (const owner of [PLAYERS.SENTE, PLAYERS.GOTE]) {
+        if (Number(position.hands?.[owner]?.K || 0) !== 0) return '玉は持ち駒にできません。';
         for (const type of CONFIG.handOrder) {
           const count = Number(position.hands?.[owner]?.[type] || 0);
-          if (!Number.isInteger(count) || count < 0) return '持ち駒の枚数が正しくありません。';
-          totals[type] += count;
+          if (!Number.isSafeInteger(count) || count < 0) return '持ち駒の枚数は0以上の整数で入力してください。';
         }
       }
       if (kings.sente !== 1 || kings.gote !== 1) return '先手・後手の玉を、それぞれ盤上に1枚ずつ置いてください。';
-      for (const [type, count] of Object.entries(totals)) {
-        if (count > maximum[type]) return `${CONFIG.names[type]}の合計が多すぎます。盤上と持ち駒を合わせて最大${maximum[type]}枚です。`;
-      }
       return '';
+    }
+
+    // やねうら王miniへ渡す局面が通常の駒数を超える場合は、開始前に警告する。
+    // エンジンがそのSFENを処理できるかは局面・ビルドに依存するため、続行可否はユーザーが選べる。
+    function getCpuCompatibilityWarning(position) {
+      const totals = { K: 0, R: 0, B: 0, G: 0, S: 0, N: 0, L: 0, P: 0 };
+      const standardMaximum = { K: 2, R: 2, B: 2, G: 4, S: 4, N: 4, L: 4, P: 18 };
+      for (let row = 0; row < 9; row++) {
+        for (let col = 0; col < 9; col++) {
+          const piece = position.board[row][col];
+          if (piece && Object.prototype.hasOwnProperty.call(totals, piece.type)) totals[piece.type]++;
+        }
+      }
+      for (const owner of [PLAYERS.SENTE, PLAYERS.GOTE]) {
+        for (const type of CONFIG.handOrder) {
+          totals[type] += Number(position.hands?.[owner]?.[type] || 0);
+        }
+      }
+      const excess = Object.entries(standardMaximum)
+        .filter(([type, maximum]) => totals[type] > maximum)
+        .map(([type, maximum]) => `${CONFIG.names[type]}：${totals[type]}枚（通常は${maximum}枚）`);
+      if (!excess.length) return '';
+      return 'この初期局面は通常の将棋セットより駒数が多くなっています。\n' +
+        excess.join('\n') +
+        '\n通信・ローカル対局では使用できますが、やねうら王miniが局面を読み込めず、CPU対戦を開始できない場合があります。';
     }
 
     function renderSetupBoard() {
@@ -1264,6 +1284,8 @@ self.onmessage = async function (event) {
         window.alert('通信対局中はCPU対戦を始められません。先に通信を終了してください。');
         return;
       }
+      const cpuWarning = getCpuCompatibilityWarning(setupPosition);
+      if (cpuWarning && !window.confirm(cpuWarning + '\n\nそれでもCPU対戦を開始しますか？')) return;
       if (!skipConfirm && state.moveLog.length && !state.gameOver &&
           !window.confirm('現在の対局を終了してCPU対戦を始めますか？')) return;
       if (cpuState.timer) window.clearTimeout(cpuState.timer);
